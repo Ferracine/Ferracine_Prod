@@ -67,27 +67,18 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   (`trapsBack`); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
   MainActivity chama `window.ferracineBack()` antes (fecha a janela).
 - `src/storage.ts`: um JSON `AppData` versão 3 em `ferracine_prod:v3`: cabeçalho, OSs, rascunho da OS nova (`draft`),
-  `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro; `lastSheet` da 1.4.x vira o 1º item),
-  `lastHeader` (preenche o próximo turno), `tecnicos` e `eletricistas` (cadastrados no app; sem a lista, os
-  eletricistas começam com a dupla dos últimos cabeçalhos) e `reaberta` (a folha original enquanto ela é corrigida). `loadData`: lê, roda as conversões de versões antigas
-  sobre o JSON cru (bloco `// --- Conversões de versões antigas` no fim do arquivo: `lastSheet`, eletricistas,
-  número do rascunho do assistente, `migrateAnswers` com os medidores da 1.4.1–1.4.4, a cópia escondida do número
-  em `answers.os`, a pergunta de dificuldade até a 1.4.12 e as perguntas que só a ocorrência tinha até a 1.4.17, que
-  viram "Informações adicionais"), monta tudo pelos **esquemas** e **grava já no formato atual** se mudou; dado ilegível não é
-  sobrescrito. O bloco de conversões pode sair inteiro quando todos os aparelhos já tiverem aberto a 1.4.18 ou mais
-  nova. Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
+  `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
+  `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
+  `tecnicosDaReaberta`. `loadData`/`montarDados`: lê, monta tudo pelos **esquemas** e **grava já no formato atual** se
+  mudou; dado ilegível não é sobrescrito. Não há conversão de versões antigas (o app ainda não está em produção: as
+  conversões até a 1.4.17 saíram na 1.4.21). Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
   `TECNICO`, `ELETRICISTA`, `CABECALHO`); campo novo no tipo, mesmo opcional, sem leitor **não compila** (se
   compilasse, a primeira abertura o apagaria). Leitor devolve `INVALIDO` para descartar o item (OS sem id, tipo
   desconhecido, técnico com campo que não é texto). A ordem dos campos no esquema é a mesma com que o app grava
-  (senão regravaria a cada abertura; há teste). O protótipo v2
-  (antes da 1.1.0, nunca virou APK) não é migrado e a chave `ferracine_prod:v2` é apagada ao abrir. Campo novo no
-  cabeçalho: acrescente em `HEADER_FIELDS`
-  (types.ts). Mudança incompatível: suba a versão e escreva a migração. Campo novo que só acrescenta (ex.: `sheets`
-  no lugar de `lastSheet`) fica na v3 com detecção na carga: subir a versão faria um APK antigo descartar tudo.
-- Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo, 1.4.18). As que só a
-  ocorrência tinha até a 1.4.17 (callback, defeito, dispositivo, alteração na UC) viram texto no começo de
-  "Informações adicionais" ao abrir (`migrateAnswers`, bloco de conversões do storage: "CALLBACK: SIM; DEFEITO: ...").
-  O PDF segue com a informação e dá para corrigir pelo lápis.
+  (senão regravaria a cada abertura; há teste). Campo novo no cabeçalho: acrescente em `HEADER_FIELDS` (types.ts).
+  Campo novo que só acrescenta fica na v3 (o esquema completa com vazio o que falta): subir a versão faria um APK
+  antigo descartar tudo. Mudança incompatível depois de ir para produção: suba a versão e escreva a migração.
+- Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo).
 - `src/app.ts`: controlador. Tela derivada do estado (`editingHeader`/sem header → cabeçalho; `editing` → edição;
   `draft` → OS nova; senão painel). OS nova e edição usam a mesma `osScreen` (`src/ui/os-screen.ts`); a OS nova
   grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão por tipo, "Nova Comercial" (`btn('primary')`, `#btn-new-comercial`) e "Nova Ocorrência" (`btn('accent')`, `#btn-new-ocorrencia`):
@@ -149,8 +140,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - Aparência em dois eixos (`src/theme.ts` + script no `<head>` do index.html, que aplica antes da pintura): **estilo**
   `data-estilo` (chave `ferracine_prod:estilo`) e **claro/escuro** `data-theme` (chave `ferracine_prod:theme`; sem
   escolha, segue o celular). Temas em `ESTILOS`: paletas modernas `moderno` (Safira & Violeta, padrão), `floresta`
-  (Esmeralda & Ouro) e `sol-forte` (Alto Contraste); clássicos `win98`, `xp` e `win10`. Id antigo `retro`
-  vira `win98`; id desconhecido (temas removidos) volta a `moderno`. **Nenhum tema usa as cores do logo**: cada um
+  (Esmeralda & Ouro) e `sol-forte` (Alto Contraste); clássicos `win98`, `xp` e `win10`. Id
+  desconhecido (temas removidos, como o `win31`) volta a `moderno`. **Nenhum tema usa as cores do logo**: cada um
   define a própria paleta completa em `styles.css` (`--brand*`, `--accent*`, `--danger-*` → `rose-*`, `--ok/--warn/--err`,
   superfícies e textos), ligadas às utilidades do Tailwind por `@theme inline` (`bg-brand-600`, `bg-accent-600`,
   `bg-rose-600`...). O padrão fica em `@layer base` (`:root, [data-estilo]`); os demais temas, fora de `@layer` (vencem
@@ -185,15 +176,15 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - `design/`: referência que o dono mandou (foto do PDF em papel, com os dados à mão cobertos por tarja preta). Não coloque arquivos em `dist/`: o build apaga a pasta.
 
 Regras de negócio que não são óbvias no código:
-- A pergunta dos DITAIS (`ditais`) é a única obrigatória, nos dois tipos (OS nova e edição). OS comercial salva
-  antes da 1.4.11 não tem a resposta: o lápis pede antes de salvar.
+- A pergunta dos DITAIS (`ditais`) é a única obrigatória, nos dois tipos (OS nova e edição). OS sem a resposta
+  (`faltaObrigatoria`) ganha o selo "falta DITAIS" e o lápis pede antes de salvar.
 - Número da OS é opcional: `osNumber` vazio aparece como "S/N" (`osLabel`).
 - "Encerrar turno" encerra de fato: limpa cabeçalho e OSs e guarda a folha no topo de `sheets` (`SHEETS_KEPT` = 4; a
   mais antiga sai). O PDF só é baixado quando o eletricista toca em "Baixar PDF". A folha guarda `baixadaEm` ('' =
   ainda não baixada): o histórico mostra "PDF não baixado" e o encerramento avisa se uma folha não baixada vai sair do
   histórico. Só **Baixar** marca (o compartilhar do Android não confirma o envio; Abrir é só ver); no navegador o
   clique de download também não confirma que salvou. Reabrir e reencerrar zera a marca (o PDF corrigido precisa ser
-  baixado de novo). Folhas de antes da 1.4.16 (encerrar já baixava) contam como baixadas.
+  baixado de novo).
 - Turno novo vem preenchido com `lastHeader` (exceto data = hoje e líder em branco).
 - DITAIS e demais SIM/NÃO entram sempre em INFORMAÇÃO ADICIONAL ("Rótulo: SIM/NÃO"), menos as perguntas de controle
   (`semInfo`: "Foi instalado novo medidor?"), porque as colunas de medidor já dizem. "Informações adicionais"
@@ -215,9 +206,6 @@ com a chave de sempre. Push, Release e publicação só com OK explícito do Bru
 
 ## Pendências conhecidas
 
-- Mudança de conta (1.4.15): o repositório antigo `Bruno1991/Ferracine_Prod` foi apagado. APK até a 1.4.14 não
-  recebe mais atualização sozinho: instalar uma vez à mão o APK da Release mais recente da conta Ferracine (mesma
-  assinatura; os dados do app ficam).
 - Atualizar pelo app mostra o Google Play Protect ("A verificação do app é recomendada"): o APK não vem da Play
   Store. "Verificar app" analisa e instala (A23: 1.4.18 → 1.4.19 passou). A 1.4.20 levou "App nocivo bloqueado"
   (27/11/2026), com as mesmas permissões e arquivos da 1.4.19: veredito automático do Play Protect sobre um app que

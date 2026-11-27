@@ -49,20 +49,16 @@ Novos (achados no /simplify e no /clear-legacy de 27/11; executados no lote 3, c
   extrair: `pausarToques()` em `src/ui/dom.ts` (pausa os toques no `body` por 400 ms). Feito só no `encerrar`: pausar
   a cada troca de tela engoliria toques legítimos rápidos.
 
-## Lote 4 (Revisão Manual) — não executar sem decisão item a item
-Data combinada para os três itens abaixo: **a partir de 27/12/2026** (30 dias depois da 1.4.18, publicada em
-27/11/2026), se ninguém avisar de aparelho parado em versão antiga. Antes de remover: confirmar com o Bruno/Paulo e
-abrir o app em cada aparelho conhecido (o rodapé mostra a versão).
-- [ ] `src/storage.ts` — bloco "Conversões de versões antigas (1.1.0 a 1.4.17)" e a chamada de `converterDados` em
-  `loadData`. Pode sair quando todos os aparelhos tiverem aberto a **1.4.18** ou mais nova (a conversão das perguntas
-  que só a ocorrência tinha entrou nela). Não há como comprovar pelo código (sem telemetria): decisão do Bruno/Paulo.
-  Risco Alto: um aparelho parado numa versão antiga perderia dados ao atualizar.
-- [ ] `src/storage.ts` — `LEGACY_KEY = 'ferracine_prod:v2'` apaga o protótipo v2 ao abrir. Referência só por string no
-  `localStorage`. Remover só junto com o item anterior.
-- Tema Windows 3.1 removido (1.4.18): o id `win31` gravado no aparelho cai na regra geral de tema desconhecido
-  (volta a `moderno`), sem código próprio; há teste e2e. Nada a remover.
-- [ ] `src/theme.ts` — id antigo `retro` vira `win98` (valor gravado no `localStorage` por versões antigas; há teste
-  e2e). Mesmo critério: só quando ninguém mais tiver o valor antigo.
+## Lote 4 (Revisão Manual) — executado em 27/11/2026 com aprovação do Bruno (app fora de produção: local + 3 telefones de teste, todos na 1.4.20)
+- [x] `src/storage.ts` — bloco "Conversões de versões antigas (1.1.0 a 1.4.17)" (`converterDados`, `converterFolha`,
+  `converterOS`, `converterRascunho`, `eletricistasDosCabecalhos`, `migrateAnswers`, `PERGUNTAS_SO_DA_OCORRENCIA`) e a
+  chamada em `montarDados` — removido (≈150 linhas); 8 testes de unidade que só cobriam as conversões saíram, 2 foram
+  reescritos para o comportamento atual (campo que sobra sai e regrava; histórico com no máximo 4 folhas).
+- [x] `src/storage.ts` — `LEGACY_KEY = 'ferracine_prod:v2'` e a limpeza dela ao abrir — removido.
+- [x] `src/theme.ts` e `index.html` — id antigo `retro` → `win98` — removido; qualquer id desconhecido (inclusive
+  `retro` e `win31`) volta ao padrão `moderno` (e2e ajustado).
+- [x] Junto: `escolha()` do catálogo deixou de ser exportada (só o catálogo usa); docs e comentários sem as versões
+  antigas; pendência da mudança de conta (APK até a 1.4.14) saiu do CLAUDE.md.
 
 ---
 

@@ -63,10 +63,6 @@ const temaAtual = (): Theme => (document.documentElement.dataset.theme === 'dark
 function normalizarEstilo(): Estilo {
   const salvo = ler(ESTILO_KEY);
   const bruto = salvo ?? document.documentElement.dataset.estilo;
-  if (bruto === 'retro') {
-    guardar(ESTILO_KEY, 'win98');
-    return 'win98';
-  }
   const valido = ESTILOS.find((e) => e.id === bruto)?.id;
   if (valido) return valido;
   if (salvo !== null) guardar(ESTILO_KEY, 'moderno');

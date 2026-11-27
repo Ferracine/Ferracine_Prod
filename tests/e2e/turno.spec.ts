@@ -550,7 +550,7 @@ test('histórico: guarda as 4 últimas folhas encerradas, a mais recente primeir
   await page.addInitScript(() => {
     if (localStorage.getItem('ferracine_prod:v3')) return; // só na primeira carga
     const header = (nome: string) => ({ nome1: nome, mat1: '1', nome2: '', mat2: '', equipe: '', viatura: '', data: '2026-11-20', horaInicio: '07:00', horaFim: '17:00', bodycam1: '', bodycam2: '', lider: '' });
-    const sheets = [4, 3, 2, 1].map((n) => ({ header: header(`TURNO ${n}`), ordens: [], fechadaEm: 'x', tecnicos: [] }));
+    const sheets = [4, 3, 2, 1].map((n) => ({ header: header(`TURNO ${n}`), ordens: [], fechadaEm: 'x', tecnicos: [], baixadaEm: 'x' }));
     localStorage.setItem('ferracine_prod:v3', JSON.stringify({ version: 3, header: null, ordens: [], draft: null, sheets, lastHeader: null, tecnicos: [] }));
   });
   await page.goto('/');
@@ -664,7 +664,7 @@ test('excluir uma folha pelo histórico do topo não apaga o que já foi digitad
   await page.addInitScript(() => {
     if (localStorage.getItem('ferracine_prod:v3')) return;
     const header = (nome: string) => ({ nome1: nome, mat1: '1', nome2: '', mat2: '', equipe: '', viatura: '', data: '2026-11-20', horaInicio: '07:00', horaFim: '17:00', bodycam1: '', bodycam2: '', lider: '' });
-    const sheets = ['A', 'B'].map((n) => ({ header: header(`TURNO ${n}`), ordens: [], fechadaEm: 'x', tecnicos: [] }));
+    const sheets = ['A', 'B'].map((n) => ({ header: header(`TURNO ${n}`), ordens: [], fechadaEm: 'x', tecnicos: [], baixadaEm: 'x' }));
     localStorage.setItem('ferracine_prod:v3', JSON.stringify({ version: 3, header: null, ordens: [], draft: null, sheets, lastHeader: null, tecnicos: [] }));
   });
   await page.goto('/');
@@ -805,19 +805,16 @@ test('temas: o botão abre a lista (3 paletas modernas e 3 Windows, em ordem cro
   await expect(html).toHaveAttribute('data-estilo', 'moderno');
 });
 
-test('temas: id antigo "retro" vira Windows 98 e tema removido volta ao padrão', async ({ page }) => {
+test('temas: tema desconhecido ou removido (ex.: o Windows 3.1) volta ao padrão', async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('semeado')) {
       sessionStorage.setItem('semeado', '1');
-      localStorage.setItem('ferracine_prod:estilo', 'retro');
+      localStorage.setItem('ferracine_prod:estilo', 'win31');
     }
   });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-estilo', 'win98');
-  // Tema removido (o Windows 3.1 saiu na 1.4.18) volta ao padrão.
-  await page.evaluate(() => localStorage.setItem('ferracine_prod:estilo', 'win31'));
-  await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-estilo', 'moderno');
+  expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:estilo'))).toBe('moderno');
 });
 
 test('localStorage perdeu o último passo (app morto antes de gravar em disco): o espelho do IndexedDB devolve', async ({ page }) => {

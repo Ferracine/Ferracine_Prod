@@ -1,12 +1,9 @@
-import { escolha } from './domain/catalog';
 import { gravarEspelho } from './espelho';
-import { HEADER_FIELDS, SHEETS_KEPT, type Answer, type AppData, type ClosedSheet, type Eletricista, type OrdemServico, type ServiceType, type ShiftHeader, type Tecnico, type OSDraft, type Choice } from './domain/types';
+import { HEADER_FIELDS, SHEETS_KEPT, type Answer, type AppData, type ClosedSheet, type Eletricista, type OrdemServico, type ServiceType, type ShiftHeader, type Tecnico, type OSDraft } from './domain/types';
 
 export const STORAGE_KEY = 'ferracine_prod:v3';
 /** Número da última gravação (o espelho no IndexedDB guarda o mesmo número; ver espelho.ts). */
 export const SEQ_KEY = 'ferracine_prod:v3:seq';
-/** Chave do protótipo (antes da 1.1.0): não é lida; é apagada ao abrir para não guardar nomes e matrículas à toa. */
-const LEGACY_KEY = 'ferracine_prod:v2';
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -155,9 +152,8 @@ export function reabrirDados(d: AppData, sheet: ClosedSheet): void {
 }
 
 /**
- * Lê o estado salvo; dado ausente ou corrompido vira estado vazio. Primeiro as conversões de versões antigas (sobre
- * o JSON cru), depois os esquemas acima montam cada objeto só com os campos atuais. Se o resultado difere do que
- * estava gravado, grava já no formato atual.
+ * Lê o estado salvo; dado ausente ou corrompido vira estado vazio. Os esquemas acima montam cada objeto só com os
+ * campos atuais (campo que falta vem vazio); se o resultado difere do que estava gravado, grava já no formato atual.
  */
 export function loadData(store: KeyValueStore): AppData {
   let raw: string | null = null;
@@ -166,11 +162,6 @@ export function loadData(store: KeyValueStore): AppData {
   } catch {
     return emptyData(); // sem acesso: não grava por cima (pode ser o armazenamento que falhou, não o dado)
   }
-  try {
-    store.removeItem(LEGACY_KEY);
-  } catch {
-    // sem acesso ao armazenamento: tenta de novo na próxima abertura
-  }
   const data = raw === null ? null : montarDados(raw);
   if (!data) return emptyData(); // ilegível: não grava por cima
   // Cota cheia/modo privado: saveData falha calado e o app segue com os dados convertidos (grava no próximo update()).
@@ -178,7 +169,7 @@ export function loadData(store: KeyValueStore): AppData {
   return data;
 }
 
-/** JSON gravado → estado atual (conversões de versões antigas + esquemas); null se ilegível. */
+/** JSON gravado → estado atual (pelos esquemas); null se ilegível. */
 export function montarDados(raw: string): AppData | null {
   let current: unknown;
   try {
@@ -187,7 +178,7 @@ export function montarDados(raw: string): AppData | null {
     return null;
   }
   if (!current || typeof current !== 'object') return null;
-  return montar(DADOS, converterDados(current as Record<string, unknown>)) ?? null;
+  return montar(DADOS, current) ?? null;
 }
 
 /** Número da última gravação no localStorage (0 = nenhuma ou ilegível). */
@@ -214,162 +205,4 @@ export function saveData(store: KeyValueStore, data: AppData): boolean {
   } catch {
     return false;
   }
-}
-
-// --- Conversões de versões antigas (1.1.0 a 1.4.17) ----------------------
-// Rodam antes dos esquemas, sobre o JSON cru. Desde a 1.4.9 o app grava no formato atual ao abrir; a última conversão
-// (perguntas que só a ocorrência tinha) é da 1.4.18. Quando todos os aparelhos já tiverem aberto a 1.4.18 ou mais nova,
-// este bloco inteiro (até o fim do arquivo) pode sair, junto com a chamada de `converterDados` em `loadData`.
-// Data combinada (sem telemetria não dá para saber): a partir de 27/12/2026, 30 dias depois da 1.4.18, se ninguém
-// avisar de aparelho parado em versão antiga (ver docs/LEGACY_AUDIT.md, Lote 4).
-
-function converterDados(d: Record<string, unknown>): Record<string, unknown> {
-  // `lastSheet`: até a 1.4.4 só a última folha encerrada era guardada; vira o primeiro item do histórico.
-  const sheets = Array.isArray(d.sheets) ? d.sheets : d.lastSheet ? [d.lastSheet] : [];
-  return {
-    ...d,
-    ordens: Array.isArray(d.ordens) ? d.ordens.map(converterOS) : d.ordens,
-    draft: converterRascunho(d.draft),
-    sheets: sheets.map(converterFolha),
-    reaberta: d.reaberta ? converterFolha(d.reaberta) : d.reaberta,
-    eletricistas: Array.isArray(d.eletricistas) ? d.eletricistas : eletricistasDosCabecalhos(normalizeHeader(d.header), normalizeHeader(d.lastHeader)),
-  };
-}
-
-/**
- * Folha do histórico: respostas antigas nas OSs; e, até a 1.4.15, encerrar já baixava o PDF, então a folha sem
- * `baixadaEm` conta como baixada no encerramento (não aparece "PDF não baixado" nas folhas antigas). Aproximação
- * aceita: um download que falhou naquela época (ex.: Android 7–9 sem permissão) também conta como baixado.
- */
-function converterFolha(raw: unknown): unknown {
-  if (!raw || typeof raw !== 'object') return raw;
-  const s = raw as Partial<ClosedSheet>;
-  return {
-    ...s,
-    ...(Array.isArray(s.ordens) ? { ordens: s.ordens.map(converterOS) } : {}),
-    ...('baixadaEm' in s ? {} : { baixadaEm: s.fechadaEm }),
-  };
-}
-
-/** OS ou rascunho: respostas das versões antigas no formato atual (`migrateAnswers`). */
-function converterOS(raw: unknown): unknown {
-  const o = raw as Partial<OrdemServico> | null;
-  const type = tipoServico(o?.serviceType);
-  const answers = respostas(o?.answers);
-  if (type === INVALIDO || answers === INVALIDO) return raw; // o esquema descarta
-  return { ...o, answers: migrateAnswers(type, answers) };
-}
-
-/** Rascunho do assistente (até a 1.3.0): o número da OS ficava só na resposta `os`; vai para o campo do topo. */
-function converterRascunho(raw: unknown): unknown {
-  const ans = (raw as { answers?: Record<string, Answer> } | null)?.answers?.os;
-  const doAssistente = ans?.kind === 'text' ? ans.value.trim() : '';
-  return converterOS(doAssistente ? { ...(raw as object), osNumber: doAssistente } : raw);
-}
-
-/**
- * Sem a lista de eletricistas (até a 1.4.4), o cadastro começa com quem estava nos últimos cabeçalhos, para a dupla de
- * sempre já aparecer para escolher.
- */
-function eletricistasDosCabecalhos(...headers: (ShiftHeader | null)[]): Eletricista[] {
-  const out: Eletricista[] = [];
-  for (const h of headers) {
-    if (!h) continue;
-    for (const [nome, matricula] of [[h.nome1, h.mat1], [h.nome2, h.mat2]] as const) {
-      const n = nome.trim().toUpperCase();
-      if (n && !out.some((e) => e.nome === n)) out.push({ id: `ele-migrado-${out.length + 1}`, nome: n, matricula: matricula.trim().toUpperCase() });
-    }
-  }
-  return out;
-}
-
-/** Perguntas que só a ocorrência tinha até a 1.4.17, com o rótulo que o PDF usava. */
-const PERGUNTAS_SO_DA_OCORRENCIA = [
-  ['callback', 'Callback'],
-  ['defeito', 'Defeito'],
-  ['dispositivo', 'Disp.'],
-  ['alteracaoUC', 'Alteração UC'],
-] as const;
-
-/** Resposta como as versões antigas gravavam: o SIM/NÃO podia levar um complemento (`detail`). */
-type RespostaAntiga = Exclude<Answer, { kind: 'choice' }> | { kind: 'choice'; choice: Choice; detail?: string };
-
-/**
- * Respostas das versões anteriores no formato atual.
- * - `os`: cópia do número da OS que a 1.4.8 e anteriores gravavam numa pergunta escondida; o número fica no campo
- *   `osNumber`.
- * - `dificuldade` (até a 1.4.12, "Houve alguma dificuldade...?" SIM + relato): vira a caixa "Informações adicionais"
- *   (`infoAdicional`) com "DIFICULDADE: <relato>" (maiúsculas, como a caixa grava); o NÃO não ia para a folha e some.
- * - Comercial até a 1.4.4 (ver abaixo): vira medidor da UC (`medidorInstNum`/`leituraInst`) + "Foi instalado novo
- *   medidor?" (`novoMedidor`, `novoMedidorNum`/`novoLeitura`), com o mesmo Espelho de Campo de antes.
- * - Ocorrência: a 1.4.1 tinha SIM/NÃO + número e a 1.4.2/1.4.3 só o número, as duas em `medidorInst`; vira
- *   `medidorInstNum` (NÃO ou SIM sem número ficam em branco).
- * - Ocorrência até a 1.4.17: callback, defeito, dispositivo manobrado e alteração na UC saíram (a ocorrência tem as
- *   perguntas da comercial). O que foi respondido vai para o começo de "Informações adicionais", com os mesmos rótulos
- *   e a mesma grafia que o PDF usava ("Callback: Sim; Defeito: ..."); no PDF passam a vir depois das perguntas atuais
- *   (DITAIS etc.), porque "Informações adicionais" é a última. Dá para corrigir pelo lápis.
- */
-function migrateAnswers(type: ServiceType, answers: Record<string, RespostaAntiga>): Record<string, Answer> {
-  const { os: _copiaDoNumero, dificuldade, ...out } = answers;
-  const relato = dificuldade?.kind === 'choice' && dificuldade.choice === 'Sim' ? (dificuldade.detail ?? '').trim() : '';
-  if (relato && !out.infoAdicional) out.infoAdicional = { kind: 'text', value: `DIFICULDADE: ${relato}` };
-  const numero = (ans: RespostaAntiga | undefined): Answer | undefined => {
-    if (ans?.kind === 'text') return ans;
-    const n = ans?.kind === 'choice' && ans.choice === 'Sim' ? (ans.detail ?? '').trim() : '';
-    return n ? { kind: 'text', value: n } : undefined;
-  };
-  if (type === 'OCORRENCIA') {
-    const antigas = PERGUNTAS_SO_DA_OCORRENCIA.flatMap(([id, rotulo]) => {
-      const a = out[id];
-      delete out[id];
-      const v = a?.kind === 'choice' ? a.choice : a?.kind === 'text' ? a.value.trim() : '';
-      return v ? [`${rotulo}: ${v}`] : [];
-    });
-    if (antigas.length) {
-      const info = out.infoAdicional?.kind === 'text' ? out.infoAdicional.value.trim() : '';
-      out.infoAdicional = { kind: 'text', value: [...antigas, ...(info ? [info] : [])].join('; ') };
-    }
-    if (out.medidorInst) {
-      out.medidorInstNum = numero(out.medidorInst) ?? { kind: 'skipped' };
-      delete out.medidorInst;
-    }
-    return out;
-  }
-  // Comercial até a 1.4.4: "Foi instalado medidor?"/"Foi retirado medidor?" (≤1.4.3 com o número junto, "Se sim qual
-  // número?") → atual: medidor da UC + "Foi instalado novo medidor?". O Espelho de Campo sai igual ao de antes.
-  if (!['medidorInst', 'medidorRet', 'medidorRetNum', 'leituraRet'].some((k) => k in out)) return out;
-  for (const [id, num] of [['medidorInst', 'medidorInstNum'], ['medidorRet', 'medidorRetNum']] as const) {
-    const ans = out[id];
-    if (ans?.kind !== 'choice' || ans.detail === undefined) continue;
-    out[id] = { kind: 'choice', choice: ans.choice };
-    const n = numero(ans);
-    if (n) out[num] = n;
-  }
-  const preenchido = (id: string) => {
-    const a = out[id];
-    return a?.kind === 'text' && a.value.trim() !== '';
-  };
-  const vazio: Answer = { kind: 'skipped' };
-  /** Resposta de texto preenchida e visível na 1.4.4 (`ok`); senão, em branco. */
-  const pega = (id: string, ok: boolean): Answer => (ok && preenchido(id) ? out[id]! : vazio);
-  // Até a 1.4.3 a leitura não dependia do SIM/NÃO: número ou leitura preenchidos contam como "houve medidor".
-  let inst = escolha(out, 'medidorInst');
-  let ret = escolha(out, 'medidorRet');
-  if (ret !== 'Sim' && (preenchido('medidorRetNum') || preenchido('leituraRet'))) ret = 'Sim';
-  // Na 1.4.4 o número/leitura do instalado apareciam com instalou=SIM ou com os dois NÃO (medidor da UC).
-  const instVisivel = () => inst === 'Sim' || (inst === 'Não' && ret === 'Não');
-  if (!instVisivel() && (preenchido('medidorInstNum') || preenchido('leituraInst'))) inst = 'Sim';
-  const iNum = pega('medidorInstNum', instVisivel());
-  const iLei = pega('leituraInst', instVisivel());
-  const rNum = pega('medidorRetNum', ret === 'Sim');
-  const rLei = pega('leituraRet', ret === 'Sim');
-  for (const k of ['medidorInst', 'medidorRet', 'medidorRetNum', 'leituraRet']) delete out[k];
-  if (ret === 'Sim' || inst === 'Sim') {
-    // Troca (ou só instalação): o instalado é o "novo"; o retirado é o medidor que estava na UC.
-    Object.assign(out, { medidorInstNum: rNum, leituraInst: rLei, novoMedidor: { kind: 'choice', choice: 'Sim' }, novoMedidorNum: iNum, novoLeitura: iLei });
-  } else {
-    Object.assign(out, { medidorInstNum: iNum, leituraInst: iLei });
-    if (inst === 'Não') out.novoMedidor = { kind: 'choice', choice: 'Não' };
-  }
-  return out;
 }

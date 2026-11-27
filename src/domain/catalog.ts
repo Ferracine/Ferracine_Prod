@@ -13,7 +13,7 @@ export const SERVICE_LABEL: Record<ServiceType, string> = {
 };
 
 /** SIM/NÃO respondido na pergunta `id` (ou undefined). */
-export function escolha(answers: Record<string, Answer>, id: string): Choice | undefined {
+function escolha(answers: Record<string, Answer>, id: string): Choice | undefined {
   const a = answers[id];
   return a?.kind === 'choice' ? a.choice : undefined;
 }
@@ -58,11 +58,7 @@ const COMERCIAL: readonly Question[] = [
   INFO_ADICIONAL,
 ];
 
-/**
- * Ocorrência: as mesmas perguntas da comercial, na mesma ordem (pedido do dono, 1.4.18). As que só ela tinha até a
- * 1.4.17 (callback, defeito, dispositivo, alteração na UC) viram texto em "Informações adicionais" ao abrir
- * (`migrateAnswers`, storage.ts).
- */
+/** Ocorrência: as mesmas perguntas da comercial, na mesma ordem (pedido do dono). */
 const OCORRENCIA: readonly Question[] = COMERCIAL;
 
 const QUESTIONS: Record<ServiceType, readonly Question[]> = { COMERCIAL, OCORRENCIA };

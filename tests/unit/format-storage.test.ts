@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { espelhoRows } from '../../src/domain/espelho';
 import { formatDateBR, formatHorario, mesmaPessoa, osLabel, sheetFileName, sheetLabel, todayISO } from '../../src/domain/format';
 import type { AppData } from '../../src/domain/types';
 import { espelhoMaisNovo } from '../../src/espelho';
@@ -79,18 +78,6 @@ describe('armazenamento', () => {
     expect(loadData(store)).toEqual(data);
   });
 
-  it('rascunho do antigo assistente: o número respondido na pergunta do número vai para o campo do topo', () => {
-    const antigo = { ...emptyData(), draft: { osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '508', index: 4, answers: { os: { kind: 'text', value: ' 123 ' } } } };
-    const migrado = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify(antigo) })).draft;
-    expect(migrado?.osNumber).toBe('123');
-    // A resposta antiga sai do rascunho: o número corrigido depois no campo do topo não volta para "123" ao reabrir.
-    expect(migrado?.answers.os).toBeUndefined();
-    const corrigido = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), draft: { ...migrado, osNumber: '456' } }) }));
-    expect(corrigido.draft?.osNumber).toBe('456');
-    const semResposta = { ...emptyData(), draft: { osNumber: '9', serviceType: 'COMERCIAL', serviceCode: '28', answers: {} } };
-    expect(loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify(semResposta) })).draft?.osNumber).toBe('9');
-  });
-
   it('OS ou rascunho estragado (gravação cortada, edição à mão) é descartado ou completado em vez de travar o app', () => {
     const boa = { id: 'b', osNumber: '1', serviceType: 'COMERCIAL', serviceCode: '28', registradaEm: 'x', answers: {} };
     const salvo = { ...emptyData(), ordens: [null, 'x', { ...boa, serviceType: 'OUTRO' }, { ...boa, answers: null }, { ...boa, id: undefined }, boa], draft: { osNumber: '', serviceType: 'X', serviceCode: '', answers: {} } };
@@ -102,13 +89,12 @@ describe('armazenamento', () => {
     expect(semTexto.draft).toEqual({ osNumber: '', serviceType: 'COMERCIAL', serviceCode: '', answers: {} });
   });
 
-  it('dado de versão anterior é gravado no formato atual já ao abrir; a chave do protótipo (v2) é apagada', () => {
-    const os = { id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: { os: { kind: 'text', value: '7' } }, infoLegada: 'velho' };
-    const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ version: 3, header: null, ordens: [os], draft: null, lastSheet: null, lastHeader: null }), 'ferracine_prod:v2': '{"x":1}' });
+  it('campo que não é do formato atual sai e o dado é gravado no formato atual já ao abrir', () => {
+    const os = { id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: {}, infoSobrando: 'velho' };
+    const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ version: 3, header: null, ordens: [os], draft: null, sobra: 1, lastHeader: null }) });
     const loaded = loadData(store);
     expect(loaded.ordens[0]).toEqual({ id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: {} });
     expect(JSON.parse(store.items.get(STORAGE_KEY)!)).toEqual(loaded);
-    expect(store.items.has('ferracine_prod:v2')).toBe(false);
     // Já no formato atual: abrir de novo não regrava.
     let gravacoes = 0;
     store.setItem = () => void gravacoes++;
@@ -153,46 +139,6 @@ describe('armazenamento', () => {
     store.setItem = () => void gravacoes++;
     expect(loadData(store)).toEqual(data);
     expect(gravacoes).toBe(0);
-  });
-
-  it('conversões antigas valem também nas OSs das folhas do histórico', () => {
-    const antiga = { id: 'o', osNumber: '1', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: { medidorInst: { kind: 'text', value: 'D60' }, os: { kind: 'text', value: '1' } } };
-    const salvo = { version: 3, header: null, ordens: [], draft: null, lastHeader: null, lastSheet: { header, ordens: [antiga], fechadaEm: 'x', tecnicos: [] } };
-    const [folha] = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify(salvo) })).sheets;
-    expect(folha?.ordens[0]?.answers).toEqual({ medidorInstNum: { kind: 'text', value: 'D60' } });
-  });
-
-  it('até a 1.4.12: "Houve alguma dificuldade?" SIM + relato vira a caixa Informações adicionais; o NÃO some', () => {
-    const base = { osNumber: '1', serviceType: 'COMERCIAL', serviceCode: '28', registradaEm: 'x' };
-    const sim = { ...base, id: 's', answers: { dificuldade: { kind: 'choice', choice: 'Sim', detail: ' Cachorro solto ' } } };
-    const nao = { ...base, id: 'n', answers: { dificuldade: { kind: 'choice', choice: 'Não' } } };
-    const draft = { osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '508', answers: { dificuldade: { kind: 'choice', choice: 'Sim', detail: 'Chuva' } } };
-    const loaded = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [sim, nao], draft }) }));
-    expect(loaded.ordens[0]?.answers).toEqual({ infoAdicional: { kind: 'text', value: 'DIFICULDADE: Cachorro solto' } });
-    expect(loaded.ordens[1]?.answers).toEqual({});
-    expect(loaded.draft?.answers).toEqual({ infoAdicional: { kind: 'text', value: 'DIFICULDADE: Chuva' } });
-  });
-
-  it('ocorrência até a 1.4.17: callback, defeito, dispositivo e alteração na UC vão para o começo de Informações adicionais, com os rótulos do PDF', () => {
-    const base = { osNumber: '1', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x' };
-    const antigas = {
-      callback: { kind: 'choice', choice: 'Sim' },
-      defeito: { kind: 'text', value: ' FUSÍVEL ' },
-      dispositivo: { kind: 'skipped' },
-      alteracaoUC: { kind: 'text', value: 'TROCA DE DISJUNTOR' },
-      ditais: { kind: 'choice', choice: 'Não' },
-    };
-    const comInfo = { ...base, id: 'a', answers: { ...antigas, infoAdicional: { kind: 'text', value: 'POSTE ALAGADO' } } };
-    const semNada = { ...base, id: 'b', answers: { dispositivo: { kind: 'text', value: '  ' } } };
-    const folha = { header, ordens: [comInfo], fechadaEm: 'x', tecnicos: [], baixadaEm: 'x' };
-    const loaded = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [comInfo, semNada], sheets: [folha], reaberta: folha }) }));
-    const info = 'Callback: Sim; Defeito: FUSÍVEL; Alteração UC: TROCA DE DISJUNTOR; POSTE ALAGADO';
-    expect(loaded.ordens[0]?.answers).toEqual({ ditais: { kind: 'choice', choice: 'Não' }, infoAdicional: { kind: 'text', value: info } });
-    expect(loaded.ordens[1]?.answers).toEqual({});
-    expect(loaded.sheets[0]?.ordens[0]?.answers.infoAdicional).toEqual({ kind: 'text', value: info });
-    expect(loaded.reaberta?.ordens[0]?.answers.infoAdicional).toEqual({ kind: 'text', value: info });
-    // No PDF continua em INFORMAÇÃO ADICIONAL, com os mesmos rótulos e a mesma grafia de antes.
-    expect(espelhoRows(loaded.ordens)[0]?.info).toBe(`DITAIS: Não; ${info}`);
   });
 
   it('encerrar → editar (reabrir) → encerrar de novo: a folha volta ao turno e depois ao topo do histórico', () => {
@@ -259,13 +205,6 @@ describe('armazenamento', () => {
     expect(d.reaberta).toBeNull();
   });
 
-  it('até a 1.4.15 encerrar já baixava o PDF: folha antiga (sem baixadaEm) conta como baixada; a nova não', () => {
-    const velha = { header, ordens: [], fechadaEm: '2026-11-19T20:00:00.000Z', tecnicos: [] };
-    const nova = { ...velha, fechadaEm: '2026-11-20T20:00:00.000Z', baixadaEm: '' };
-    const loaded = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), sheets: [nova, velha] }) }));
-    expect(loaded.sheets.map((s) => s.baixadaEm)).toEqual(['', '2026-11-19T20:00:00.000Z']);
-  });
-
   it('rótulo da folha e "mesma pessoa" (nome e matrícula, sem diferença de maiúsculas/espaços)', () => {
     expect(sheetLabel({ header, ordens: [], fechadaEm: 'x', tecnicos: [], baixadaEm: '' })).toBe('20/11/2026 • João da Silva • 0 OSs');
     expect(mesmaPessoa({ nome: ' ana ', matricula: '1' }, { nome: 'ANA', matricula: '1 ' })).toBe(true);
@@ -279,57 +218,8 @@ describe('armazenamento', () => {
     expect(store.items.get(STORAGE_KEY)).toBe('{quebrado');
   });
 
-  it('ocorrência salva na 1.4.1 (SIM/NÃO + número) ou 1.4.2 (só o número): vira o campo do número; NÃO fica em branco', () => {
-    const base = { osNumber: '1', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x' };
-    const sim = { ...base, id: 's', answers: { medidorInst: { kind: 'choice', choice: 'Sim', detail: ' N62123 ' } } };
-    const nao = { ...base, id: 'n', answers: { medidorInst: { kind: 'choice', choice: 'Não' } } };
-    const draft = { osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '508', answers: { medidorInst: { kind: 'choice', choice: 'Sim', detail: 'W61' } } };
-    const loaded = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [sim, nao], draft }) }));
-    expect(loaded.ordens[0]?.answers.medidorInstNum).toEqual({ kind: 'text', value: 'N62123' });
-    expect(loaded.ordens[1]?.answers.medidorInstNum).toEqual({ kind: 'skipped' });
-    expect(loaded.draft?.answers.medidorInstNum).toEqual({ kind: 'text', value: 'W61' });
-    for (const o of [...loaded.ordens, loaded.draft]) expect(o?.answers.medidorInst).toBeUndefined();
-    // 1.4.2/1.4.3: só o número, em medidorInst.
-    const soNumero = { ...base, id: 't', answers: { medidorInst: { kind: 'text', value: 'D60' } } };
-    expect(loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [soNumero] }) })).ordens[0]?.answers).toEqual({ medidorInstNum: { kind: 'text', value: 'D60' } });
-  });
-
-  it('comercial até a 1.4.4 (instalado/retirado) → medidor da UC + novo medidor, com o mesmo Espelho de Campo', () => {
-    const carrega = (answers: Record<string, unknown>) => {
-      const os = { id: 'c', osNumber: '1', serviceType: 'COMERCIAL', serviceCode: '709', registradaEm: 'x', answers };
-      return loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [os] }) })).ordens[0]!;
-    };
-    const t = (value: string) => ({ kind: 'text', value });
-    const sim = { kind: 'choice', choice: 'Sim' };
-    const nao = { kind: 'choice', choice: 'Não' };
-    // 1.4.4, troca: instalou N1 e retirou R1 → UC = R1, novo = N1.
-    const troca = carrega({ medidorInst: sim, medidorInstNum: t('N1'), leituraInst: t('10'), medidorRet: sim, medidorRetNum: t('R1'), leituraRet: t('20') });
-    expect(troca.answers).toEqual({ medidorInstNum: t('R1'), leituraInst: t('20'), novoMedidor: sim, novoMedidorNum: t('N1'), novoLeitura: t('10') });
-    expect(espelhoRows([troca])[0]).toMatchObject({ medidorInstalado: 'N1', leituraInstalado: '10', medidorRetirado: 'R1', leituraRetirado: '20' });
-    // 1.4.4, os dois NÃO: medidor da UC.
-    const uc = carrega({ medidorInst: nao, medidorRet: nao, medidorInstNum: t('UC'), leituraInst: t('5') });
-    expect(uc.answers).toEqual({ medidorInstNum: t('UC'), leituraInst: t('5'), novoMedidor: nao });
-    // ≤1.4.3: "Se sim qual número?" junto e leituras sem depender do SIM/NÃO (retirado NÃO com leitura = houve).
-    const antiga = carrega({ medidorInst: { ...sim, detail: ' N62 ' }, medidorRet: nao, leituraInst: t('5'), leituraRet: t('777') });
-    expect(espelhoRows([antiga])[0]).toMatchObject({ medidorInstalado: 'N62', leituraInstalado: '5', leituraRetirado: '777' });
-    // Estável: carregar de novo não muda nada.
-    const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [troca] }) });
-    expect(loadData(store).ordens[0]).toEqual(troca);
-  });
-
-  it('eletricistas: sem cadastro (até a 1.4.4), começa com a dupla dos últimos cabeçalhos', () => {
-    const h1 = { ...header, nome1: 'Ana', mat1: '1', nome2: 'Bia', mat2: '2' };
-    const r = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), eletricistas: undefined, header: h1, lastHeader: { ...h1, nome2: '' } }) }));
-    expect(r.eletricistas.map((e) => [e.nome, e.matricula])).toEqual([['ANA', '1'], ['BIA', '2']]);
-    // Com cadastro salvo (mesmo vazio), não semeia de novo.
-    expect(loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), header: h1 }) })).eletricistas).toEqual([]);
-  });
-
-  it('histórico de folhas: a última folha da versão anterior vira o 1º item; guarda no máximo 4', () => {
+  it('histórico de folhas: guarda no máximo 4, sem folha que não dá para gerar o PDF', () => {
     const folha = (data: string) => ({ header: { ...header, data }, ordens: [], fechadaEm: data, tecnicos: [], baixadaEm: data });
-    // Até a 1.4.4: só `lastSheet`.
-    const antigo = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), sheets: undefined, lastSheet: folha('2026-11-20') }) }));
-    expect(antigo.sheets.map((s) => s.header.data)).toEqual(['2026-11-20']);
     // Mais de 4 (ou folha sem cabeçalho válido): só as 4 mais recentes que dá para gerar o PDF.
     const varias = ['2026-11-21', '2026-11-20', '2026-11-19', '2026-11-18', '2026-11-17'].map(folha);
     const r = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), sheets: [{ header: null }, ...varias] }) }));

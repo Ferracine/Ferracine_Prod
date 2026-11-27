@@ -116,8 +116,8 @@ export function describeAnswer(ans: Answer | undefined): string | null {
 }
 
 /**
- * OS já salva sem a resposta de uma pergunta obrigatória (ex.: OS comercial registrada antes da 1.4.11, quando a
- * DITAIS ainda não valia na comercial). O lápis pede a resposta; o painel e o "Encerrar turno" avisam.
+ * OS já salva sem a resposta de uma pergunta obrigatória (ex.: dado editado à mão ou pergunta que passou a ser
+ * obrigatória). O lápis pede a resposta; o painel e o "Encerrar turno" avisam.
  */
 export function faltaObrigatoria(os: Pick<OrdemServico, 'serviceType' | 'answers'>): boolean {
   return visibleQuestions(os.serviceType, os.answers).some((q) => q.required && os.answers[q.id]?.kind !== 'choice');
