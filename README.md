@@ -25,7 +25,8 @@ houver, só serve para o app se atualizar.
    o do código do serviço. Qualquer código vale nos dois tipos (são muitos serviços; a folha pode ser corrigida
    depois).
    - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, KM inicial, hora inicial, cliente presente,
-     lançou ramal, número e leitura do medidor instalado (o da UC), **foi instalado novo medidor?** (SIM abre,
+     lançou ramal, dispositivo manobrado (disjuntor, chave, religador, transformador...), número e leitura do medidor
+     instalado (o da UC), **foi instalado novo medidor?** (SIM abre,
      recuados, o número e a leitura do medidor novo), **DITAIS** (obrigatória), KM final, horário final,
      informações adicionais. No Espelho
      de Campo: sem troca, o medidor da UC vai para MEDIDOR INSTALADO; na troca, o novo vai para MEDIDOR INSTALADO e

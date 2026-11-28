@@ -78,7 +78,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await novaOS(page, 'comercial', '709');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('709');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(12);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
   await page.locator('#q-tipo').fill('LIGAÇÃO NOVA');
   await marcar(page, 'clientePresente', 'Sim');
   await salvar(page);
@@ -96,8 +96,8 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
 
   // Ocorrência: as mesmas perguntas da comercial, na mesma ordem (o medidor novo escondido); a DITAIS é obrigatória.
   await novaOS(page, 'ocorrencia', '508', '456', null);
-  await expect(page.locator('#screen-os [data-question]')).toHaveCount(14);
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(12);
+  await expect(page.locator('#screen-os [data-question]')).toHaveCount(15);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
   await expect(page.locator('#screen-os [data-question]').first()).toHaveAttribute('data-question', 'tipo');
   await salvar(page);
   await expect(page.getByRole('status').last()).toContainText('resposta obrigatória');
@@ -153,7 +153,7 @@ test('dois "+": Comercial e Ocorrência abrem a tela da OS em branco com as perg
   await expect(page.locator('#screen-os[data-mode="new"]')).toContainText('COMERCIAL');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(12);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
   await expect(page.locator('#q-tipo')).toHaveValue('');
   await expect(page.getByLabel('Número da OS comercial')).toBeVisible();
   // Sem código não salva: avisa e leva ao campo.

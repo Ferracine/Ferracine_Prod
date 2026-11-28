@@ -17,6 +17,7 @@ describe('catálogo', () => {
       'Deseja informar a hora inicial?',
       'Cliente presente?',
       'Foi necessário lançar ramal?',
+      'Dispositivo manobrado',
       'Digite o número do medidor instalado',
       'Qual a leitura do medidor instalado?',
       'Foi instalado novo medidor?',
@@ -53,7 +54,7 @@ describe('OS nova (tela da OS)', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.os).toMatchObject({ id: 'id-1', osNumber: '555', serviceType: 'COMERCIAL', serviceCode: '709', registradaEm: '2026-11-20T10:00:00.000Z' });
-    expect(Object.keys(r.os.answers)).toHaveLength(14);
+    expect(Object.keys(r.os.answers)).toHaveLength(15);
     expect(r.os.answers.tipo).toEqual({ kind: 'text', value: 'Ligação nova' });
     expect(r.os.answers.kmIni).toEqual({ kind: 'skipped' });
     const sn = ordem.createOS({ ...d, serviceCode: '709', answers: DITAIS_NAO }, 'id-2', agora);
@@ -128,9 +129,9 @@ describe('OS nova (tela da OS)', () => {
 
   it('"X de Y respondidas" conta só as perguntas que aparecem', () => {
     const semNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Não' } });
-    expect(ordem.answerRows(semNovo)).toHaveLength(14 - 2);
+    expect(ordem.answerRows(semNovo)).toHaveLength(15 - 2);
     const comNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Sim' } });
-    expect(ordem.answerRows(comNovo)).toHaveLength(14);
+    expect(ordem.answerRows(comNovo)).toHaveLength(15);
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
@@ -165,10 +166,10 @@ describe('OS nova (tela da OS)', () => {
     const os = finishedOS('7', 'OCORRENCIA', '503', { ditais: { kind: 'choice', choice: 'Sim' }, infoAdicional: { kind: 'text', value: 'Chuva' } });
     const rows = ordem.answerRows(os);
     // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o medidor novo está escondido.
-    expect(rows).toHaveLength(12);
+    expect(rows).toHaveLength(13);
     expect(rows[0]).toEqual({ question: 'Qual tipo de serviço?', display: 'Não informado', skipped: true, isDitais: false });
-    expect(rows[8]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
-    expect(rows[11]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
+    expect(rows[9]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
+    expect(rows[12]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
   });
 
 });
