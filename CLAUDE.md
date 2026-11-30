@@ -55,8 +55,9 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` = pergunta
     de controle que não vai para INFORMAÇÃO ADICIONAL. Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
-  - `servicos.ts`: banco de códigos por tipo (POP 006, páginas 21 a 25; o PDF fica só na máquina: `/*.pdf` no
-    .gitignore, documento controlado da Energisa). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
+  - `servicos.ts`: banco de códigos por tipo: comerciais da lista "TME SIATE" (vale sobre o POP 006) e ocorrências do
+    POP 006 (nenhum código nos dois). Os PDFs de origem não ficam no projeto (documentos da Energisa;
+    `/*.pdf` no .gitignore evita publicar um novo por engano). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
     só troca texto vazio ou o que o código anterior preencheu; código fora da tabela continua valendo (o código do serviço é livre).
   - `ordem.ts`: regras da OS como funções puras. `startDraft` (OS nova, `serviceType` null até escolher Comercial/Ocorrência), `createOS` ("Salvar OS") e `applyEdit`
     (lápis) passam pelas mesmas regras (tipo, código, DITAIS). `finalize` normaliza respostas vazias
@@ -134,8 +135,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   `os-screen.ts` é a tela da OS (nova e lápis). O cabeçalho não é redesenhado ao cadastrar técnicos (para não perder o digitado).
 - Temas clássicos, em ordem cronológica (`win98`, `xp`, `win10`; o Windows 3.1 saiu na 1.4.18 e quem o usava volta
   ao padrão): cores e desenho dos próprios sistemas, com a fonte de cada valor no comentário do topo da seção em
-  `styles.css` e o relatório em `reports/Paletas e botões dos temas Windows.md` (fora do git; notas em
-  `research_notes/`). O 98 declara as cores do sistema (`--w-face`, `--w-hilight`, `--w-shadow`, `--w-dk`,
+  `styles.css` e o relatório em `reports/Paletas e botões dos temas Windows.md` (fora do git). O 98 declara as cores do sistema (`--w-face`, `--w-hilight`, `--w-shadow`, `--w-dk`,
   `--w-window`, `--w-sel`, `--w-gray`...) e os biséis (`--bisel`, `--bisel-padrao`, `--bisel-ativo`, `--bisel-campo`...),
   e as regras usam só elas. Todo botão tem a face do sistema; o principal (`.btn-primary`) é o "botão padrão".
   Escuros: High Contrast Black (98), Royale Noir (XP: só moldura/barras escuras, janelas claras) e o escuro do 10. No XP

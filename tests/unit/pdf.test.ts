@@ -1,10 +1,13 @@
+import { jsPDF } from 'jspdf';
 import { describe, expect, it } from 'vitest';
 import { SERVICOS } from '../../src/domain/servicos';
 import type { OrdemServico, ShiftHeader, Tecnico } from '../../src/domain/types';
 import { buildSheetPdf } from '../../src/pdf';
 import { baseHeader, DITAIS_NAO, finishedOS } from './fixtures';
 
-const MAIOR_DESCRICAO = Object.values(SERVICOS).flatMap((b) => [...b.values()]).reduce((a, b) => (b.length > a.length ? b : a));
+/** A descrição mais larga impressa (não a de mais letras: W e I não ocupam o mesmo espaço). */
+const regua = new jsPDF();
+const MAIOR_DESCRICAO = Object.values(SERVICOS).flatMap((b) => [...b.values()]).reduce((a, b) => (regua.getTextWidth(b) > regua.getTextWidth(a) ? b : a));
 
 const tecnicos: Tecnico[] = [
   { id: 't1', nome: 'TEC. FULANO DE TAL', telefone: '69 90000-0001' },

@@ -161,7 +161,7 @@ test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro
   for (const id of ['#os-number', '#os-code', '#btn-os-save']) await expect(page.locator(id)).toBeHidden();
   await page.locator('[data-tipo="COMERCIAL"]').click();
   await expect(page.locator('[data-tipo="COMERCIAL"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#os-code-hint')).toContainText('53 serviços comerciais');
+  await expect(page.locator('#os-code-hint')).toContainText('166 serviços comerciais');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
   await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);

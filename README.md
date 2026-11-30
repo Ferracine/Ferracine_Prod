@@ -22,7 +22,7 @@ houver, só serve para o app se atualizar.
    ("Adicionar / excluir eletricistas" e "Adicionar / excluir técnicos").
 2. **Painel**: um botão só, **Novo serviço**. Dentro da tela, o eletricista escolhe **Comercial** ou **Ocorrência**;
    aparecem então o número (da ocorrência ou da OS comercial), o código do serviço e as perguntas. O app traz o banco
-   de códigos dos dois tipos (53 comerciais e 32 de ocorrência, do POP 006): digitado o código, **"Qual tipo de
+   de códigos dos dois tipos (166 comerciais e 32 de ocorrência, da lista de atividades TME e do POP 006): digitado o código, **"Qual tipo de
    serviço?" é preenchido sozinho** (ex.: 508 → FE FALTA DE ENERGIA). Dá para escrever por cima; o que o eletricista
    escreve não é trocado. Código fora da tabela também vale: aí o tipo é escrito à mão.
    - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, KM inicial, hora inicial, cliente presente,
@@ -32,7 +32,7 @@ houver, só serve para o app se atualizar.
      informações adicionais. No Espelho
      de Campo: sem troca, o medidor da UC vai para MEDIDOR INSTALADO; na troca, o novo vai para MEDIDOR INSTALADO e
      o da UC para MEDIDOR RETIRADO.
-   - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 324 / 533): as mesmas perguntas da comercial, na mesma ordem.
+   - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).
 3. **Tela da OS**: tipo (Comercial ou Ocorrência), número (opcional: vazio vira "S/N"), código (obrigatório) e todas as perguntas numa página só, a
    mesma do lápis. Responda o que souber e toque em **Salvar OS**. A última pergunta, **Informações adicionais**, é uma caixa aberta

@@ -22,6 +22,12 @@ na auditoria anterior).
 - [x] `src/app.ts` — recuperação do espelho depois de abrir (podia ser sobrescrito pela regravação da abertura) — agora no
   `loadData`, antes de qualquer gravação.
 
+## Banco de códigos (30/11/2026, lista TME)
+- [x] `src/domain/servicos.ts` — 8 descrições do POP trocadas pelas da lista TME (7, 31, 198, 324, 325, 380, 383, 713) —
+  nenhuma sobra em `src/`, testes e docs (`grep`).
+- Manter sem conversão: OS preenchida na 1.4.21 com uma dessas 8 descrições e depois trocada de código pelo lápis fica
+  com o texto antigo (o app o trata como escrito pelo eletricista).
+
 ## Lote 4 (Revisão Manual)
 - Nenhum item novo. Observação do lote anterior: confirmado pelo Bruno em 30/11/2026 que ninguém usou a PWA com dados reais.
 
