@@ -1,4 +1,33 @@
 # Auditoria de Código Legado
+Data: 2026-11-30 | Escopo: projeto inteiro, depois do botão único "Novo serviço" | Linha de base dos testes: `pnpm lint` OK, `pnpm test` 68/68, e2e 74/74
+
+Evidências: nenhum `console.log`/`debugger`/`TODO`/`FIXME` em `src/` e `android/`; `tsc` com `noUnusedLocals` e
+`noUnusedParameters` sem avisos; exports usados só no próprio arquivo são tipos de assinaturas exportadas (manter, como
+na auditoria anterior).
+
+## Lote 1 (Risco Baixo)
+- [x] Textos e comentários desatualizados: `src/domain/espelho.ts` ("defeito"), `src/storage.ts` ("dados convertidos"),
+  `tests/e2e/turno.spec.ts` ("salva antes da DITAIS valer na comercial"), `tests/unit/pdf.test.ts` (conversão da 1.4.17).
+
+## Lote 2 (Risco Baixo/Médio)
+- [x] `src/ui/dashboard-screen.ts` — `NOVA_OS` e `botaoNovaOS` (dois botões) sem uso com o botão único — removidos;
+  `TYPE_BADGE` deixou de ser exportado (só o painel usa).
+- [x] `src/ui/os-screen.ts` — `typeBadge` trocado pelas escolhas de tipo — removido.
+- [x] `src/domain/ordem.ts` — `OSEdit` igual a `OSDraft` com o tipo dentro — consolidado em `OSDraft`.
+- [x] `src/storage.ts` — `removeItem` em `KeyValueStore` e `export` de `montarDados`, sem uso fora do arquivo — removidos.
+
+## Lote 3 (Risco Médio)
+- [x] `src/ui/header-screen.ts` — marcar/desmarcar Solo/Dupla à mão — extraído para `marcarEscolha` (dom.ts), usado também
+  pela escolha Comercial/Ocorrência e pelo Claro/Escuro da janela de temas (`src/theme.ts`).
+- [x] `src/app.ts` — recuperação do espelho depois de abrir (podia ser sobrescrito pela regravação da abertura) — agora no
+  `loadData`, antes de qualquer gravação.
+
+## Lote 4 (Revisão Manual)
+- Nenhum item novo. Observação do lote anterior: confirmado pelo Bruno em 30/11/2026 que ninguém usou a PWA com dados reais.
+
+---
+
+# Auditoria de 27/11/2026
 Data: 2026-11-27 (revisada depois da saída do Windows 3.1) | Escopo: projeto inteiro (`src/`, `tests/`, `scripts/`, `android/`, `index.html`, docs) | Linha de base dos testes: `pnpm lint` OK, `pnpm test` 67/67, e2e 43/43 (commit `c3b5cba`, `git status` limpo)
 
 Projeto: TypeScript (Vite, Tailwind 4, Vitest, Playwright) + Kotlin (APK). Comandos: `pnpm lint` (tsc com
