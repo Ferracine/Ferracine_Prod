@@ -50,6 +50,7 @@ function ocorrenciaCompleta(n: number): OrdemServico {
     horaIni: { kind: 'text', value: '08:15' },
     kmIni: { kind: 'text', value: '45210' },
     tipo: { kind: 'text', value: MAIOR_DESCRICAO },
+    utm: { kind: 'text', value: '20L 400962 9031435' },
     ditais: { kind: 'choice', choice: 'Sim' },
     kmFin: { kind: 'text', value: '45235' },
     clientePresente: { kind: 'choice', choice: 'Sim' },

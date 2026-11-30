@@ -97,10 +97,10 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
     { id: 'screen-dashboard', class: 'space-y-6' },
     h(
       'div',
-      { class: 'card p-5' },
+      { class: 'card grupo p-5' },
       h(
         'div',
-        { class: 'flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-fg/10' },
+        { class: 'grupo-titulo flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-fg/10' },
         h('span', { class: 'text-[11px] font-extrabold uppercase tracking-widest text-accent-fg' }, 'Cabeçalho ativo do turno'),
         h(
           'div',
@@ -125,10 +125,10 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
     h('button', { type: 'button', id: 'btn-new-servico', class: `w-full ${BTN_PRIMARY_LG}`, onClick: p.onNewOS }, icon(Plus, 'w-5 h-5'), 'Novo serviço'),
     h(
       'div',
-      { class: 'card p-6 space-y-4' },
+      { class: 'card grupo p-6 space-y-4' },
       h(
         'div',
-        { class: 'flex items-center justify-between border-b border-fg/10 pb-3' },
+        { class: 'grupo-titulo flex items-center justify-between border-b border-fg/10 pb-3' },
         h('div', { class: 'flex items-center gap-2' }, icon(ClipboardList, 'w-5 h-5 text-brand-fg'), h('h2', { class: 'font-extrabold text-fg text-base' }, 'OSs concluídas no turno')),
         h(
           'div',
@@ -147,7 +147,7 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
               icon(p.decrescente ? ArrowDown10 : ArrowDown01, 'w-4 h-4'),
               p.decrescente ? 'Decrescente' : 'Crescente',
             ),
-          h('span', { id: 'os-count-badge', class: 'bg-brand-600 text-white text-xs font-bold px-3 py-1 rounded-full' }, plural(ordens.length, 'OS', 'OSs')),
+          h('span', { id: 'os-count-badge', class: 'shrink-0 whitespace-nowrap bg-brand-600 text-white text-xs font-bold px-3 py-1 rounded-full' }, plural(ordens.length, 'OS', 'OSs')),
         ),
       ),
       list,

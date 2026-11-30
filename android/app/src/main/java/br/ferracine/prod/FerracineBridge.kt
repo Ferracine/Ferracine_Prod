@@ -7,15 +7,18 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.location.LocationManagerCompat
 import androidx.core.view.WindowCompat
 import java.io.File
 
@@ -100,6 +103,22 @@ class FerracineBridge(private val activity: Activity, private val updater: Updat
         val name = safeName(fileName, ext)
         val send = Intent(Intent.ACTION_SEND).setType(TIPOS.getValue(ext)).putExtra(Intent.EXTRA_STREAM, cachedFile(base64, name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         start(Intent.createChooser(send, name))
+    }
+
+    /** A localização do celular está ligada (a permissão do app é pedida pela MainActivity). */
+    @JavascriptInterface
+    fun isLocationEnabled(): Boolean =
+        LocationManagerCompat.isLocationEnabled(activity.getSystemService(Activity.LOCATION_SERVICE) as LocationManager)
+
+    /** Abre a configuração do Android: "location" = localização do celular; "app" = tela deste app (permissões). */
+    @JavascriptInterface
+    fun openSettings(qual: String) {
+        val intent = when (qual) {
+            "location" -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            "app" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+            else -> return
+        }
+        activity.runOnUiThread { runCatching { activity.startActivity(intent) } }
     }
 
     /** Barras de status e de navegação com a cor e o modo do tema escolhido no app (dono do tema: src/theme.ts). */

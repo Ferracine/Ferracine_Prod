@@ -127,6 +127,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   let editing: OrdemServico | null = data.ordens.find((o) => o.id === data.edicao?.id) ?? null;
   if (!editing) data.edicao = null; // a OS do lápis não existe mais
   let shownScreen: Screen | null = null;
+  /** Abortado ao trocar de tela: para o que ela deixou em andamento (busca do GPS). */
+  let tela = new AbortController();
   let decrescente = lerOrdem();
   const shareSupported = canShareFiles();
 
@@ -169,6 +171,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   }
 
   function render(): void {
+    tela.abort();
+    tela = new AbortController();
     const screen = currentScreen();
     const badge = byId('badge-status');
     let view: HTMLElement;
@@ -199,6 +203,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         onChange: (edit) => touch((d) => { d.edicao = { id: os.id, ...edit }; }),
         onSave: (edit) => saveEdit(os, edit),
         onCancel: cancelEdit,
+        signal: tela.signal,
       });
     } else if (screen === 'new') {
       const draft = data.draft!;
@@ -210,6 +215,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         onChange: (edit) => touch((d) => { d.draft = edit; }),
         onSave: saveNew,
         onCancel: cancelNew,
+        signal: tela.signal,
       });
     } else {
       badge.textContent = `Turno ativo (${plural(data.ordens.length, 'OS', 'OSs')})`;

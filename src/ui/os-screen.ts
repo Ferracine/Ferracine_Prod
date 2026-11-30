@@ -1,9 +1,13 @@
-import { CircleCheck, CircleX, Save } from 'lucide';
+import { CircleCheck, CircleX, LocateFixed, Save } from 'lucide';
 import { SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/catalog';
 import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
 import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
 import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
-import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon, marcarEscolha } from './dom';
+import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon, inputAttrs, marcarEscolha } from './dom';
+import { ErroDeConfiguracao, pegarLocalizacao, PRECISAO_BOA } from '../localizacao';
+import { androidBridge } from '../platform';
+import { confirmModal, showToast } from './feedback';
+import { formularioFechamento } from './formulario';
 
 export interface OSScreenProps {
   /** `new`: OS nova (rascunho salvo a cada alteração); `edit`: lápis de uma OS concluída. */
@@ -14,6 +18,8 @@ export interface OSScreenProps {
   /** Valida e grava; as regras ficam em `createOS`/`applyEdit` (domain/ordem.ts). */
   onSave: (edit: OSDraft) => void;
   onCancel: () => void;
+  /** Abortado quando a tela sai. */
+  signal: AbortSignal;
 }
 
 const CHOICE_ON: Record<Choice, string> = {
@@ -43,20 +49,6 @@ function dicaCodigo(type: ServiceType, code: string): string {
     : 'Código fora da tabela: descreva o tipo de serviço abaixo.';
 }
 
-function inputAttrs(q: Question): Record<string, string> {
-  switch (q.input) {
-    case 'time':
-      return { type: 'time' };
-    case 'numeric':
-    case 'decimal':
-      return { type: 'text', inputmode: q.input };
-    case 'longo':
-      return { rows: '4' }; // caixa aberta (textarea)
-    default:
-      return { type: 'text' };
-  }
-}
-
 function choiceButtons(selected: Choice | undefined, onChoice: (c: Choice) => void): HTMLElement {
   const btn = (choice: Choice, node: typeof CircleCheck) =>
     h(
@@ -75,16 +67,27 @@ function choiceButtons(selected: Choice | undefined, onChoice: (c: Choice) => vo
 }
 
 /**
- * Tela da OS: tipo (Comercial ou Ocorrência), número, código e todas as perguntas numa página (a mesma para a OS nova
- * e para o lápis). Sem o tipo escolhido, só ele aparece.
+ * Tela da OS: tipo (Comercial ou Ocorrência), número, código, todas as perguntas e o formulário de fechamento numa
+ * página (a mesma para a OS nova e para o lápis). Sem o tipo escolhido, só ele aparece.
  * O estado vive nesta tela e sai por `onChange` a cada alteração; nada é gravado na folha antes de "Salvar".
  */
 export function osScreen(p: OSScreenProps): HTMLElement {
   const answers: Record<string, Answer> = { ...p.initial.answers };
   // Mesma ordem de campos do esquema do armazenamento (RASCUNHO).
   const state = { osNumber: p.initial.osNumber, serviceType: p.initial.serviceType, serviceCode: p.initial.serviceCode };
-  const current = (): OSDraft => ({ ...state, answers: { ...answers } });
-  const changed = () => p.onChange(current());
+  let formulario = { ...p.initial.formulario };
+  const current = (): OSDraft => ({ ...state, answers: { ...answers }, formulario });
+  const changed = () => {
+    p.onChange(current());
+    fechamento.atualizar();
+  };
+  const fechamento = formularioFechamento({
+    os: current,
+    gravar: (novo) => {
+      formulario = novo;
+      p.onChange(current());
+    },
+  });
   const isNew = p.mode === 'new';
 
   /** Campo de texto do topo. `field`: o erro de regra rola até ele (data-field). */
@@ -114,6 +117,48 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     toFocus?.querySelector<HTMLInputElement>('input')?.focus();
   };
 
+  /** Preenche uma pergunta de texto por código (banco de códigos, GPS): resposta e campo na tela. */
+  const preencher = (id: string, value: string) => {
+    answers[id] = { kind: 'text', value };
+    const campo = perguntas.querySelector<HTMLInputElement>(`#q-${id}`);
+    if (campo) campo.value = value;
+  };
+
+  /** Busca do GPS em andamento; enquanto houver, "Salvar" espera: a UTM pedida se perderia calada. */
+  let buscaGps: AbortController | null = null;
+  p.signal.addEventListener('abort', () => buscaGps?.abort());
+  /** Botão que preenche a pergunta com a UTM do GPS (e para a busca); digitar no campo ou sair da tela também para. */
+  const botaoGps = (q: Question): HTMLElement => {
+    const botao = h('button', { type: 'button', id: `btn-gps-${q.id}`, class: `${btn('neutral')} w-full`, onClick: () => (buscaGps ? buscaGps.abort() : void pegar()) });
+    const rotular = () => botao.replaceChildren(icon(LocateFixed, 'w-5 h-5'), buscaGps ? 'Procurando o GPS... (parar)' : 'Pegar UTM pelo GPS');
+    const pegar = async () => {
+      buscaGps = new AbortController();
+      rotular();
+      try {
+        const { utm, precisao } = await pegarLocalizacao(buscaGps.signal);
+        preencher(q.id, utm);
+        changed();
+        showToast(`UTM obtida (precisão de ${precisao} m).`, precisao > PRECISAO_BOA ? 'warning' : 'success');
+      } catch (e) {
+        const erro = e as Error;
+        // No APK dá para abrir a tela que resolve; no navegador, só avisa.
+        if (erro instanceof ErroDeConfiguracao && androidBridge) {
+          const { tela } = erro;
+          confirmModal('Localização', erro.message, { label: 'Abrir configurações', variant: 'primary' }, () => androidBridge?.openSettings(tela), 'Digitar a UTM');
+        } else if (erro.name !== 'AbortError') showToast(erro.message, 'warning');
+      } finally {
+        buscaGps = null;
+        rotular();
+      }
+    };
+    rotular();
+    return botao;
+  };
+  const salvar = () => {
+    if (buscaGps) showToast('O GPS ainda está procurando a UTM: aguarde ou toque em "parar".', 'warning');
+    else p.onSave(current());
+  };
+
   /** Um bloco por pergunta; SIM/NÃO redesenham só o próprio bloco (mantém o foco e o que foi digitado nos outros). */
   const questionBlock = (q: Question): HTMLElement => {
     // Dependente de outra resposta: recuada, como um submenu da pergunta de cima.
@@ -137,16 +182,17 @@ export function osScreen(p: OSScreenProps): HTMLElement {
           id: `q-${q.id}`,
           class: 'field',
           autocomplete: 'off',
-          ...inputAttrs(q),
+          ...inputAttrs(q.input),
           value: ans?.kind === 'text' ? ans.value : '',
           placeholder: q.placeholder ?? 'Não informado',
           'aria-label': q.text,
           onInput: (ev: Event) => {
+            if (q.gps) buscaGps?.abort(); // vale o digitado
             answers[q.id] = { kind: 'text', value: (ev.target as HTMLInputElement | HTMLTextAreaElement).value };
             changed();
           },
         });
-        block.replaceChildren(title, input);
+        block.replaceChildren(title, input, ...(q.gps ? [botaoGps(q)] : []));
         return;
       }
       const selected = ans?.kind === 'choice' ? ans.choice : undefined;
@@ -190,9 +236,10 @@ export function osScreen(p: OSScreenProps): HTMLElement {
       ),
     ),
     perguntas,
+    fechamento.el,
     h(
       'button',
-      { type: 'button', id: 'btn-os-save', class: `w-full ${BTN_PRIMARY_LG}`, onClick: () => p.onSave(current()) },
+      { type: 'button', id: 'btn-os-save', class: `w-full ${BTN_PRIMARY_LG}`, onClick: salvar },
       icon(Save, 'w-5 h-5'),
       isNew ? 'Salvar OS' : 'Salvar alterações',
     ),
@@ -204,10 +251,7 @@ export function osScreen(p: OSScreenProps): HTMLElement {
   /** Banco de códigos: preenche "Qual tipo de serviço?" quando o código ou o tipo muda. */
   const preencherTipo = (antes: OSDraft) => {
     const tipo = tipoPeloCodigo(antes, current());
-    if (tipo === null) return;
-    answers[TIPO_SERVICO] = { kind: 'text', value: tipo };
-    const campo = perguntas.querySelector<HTMLInputElement>(`#q-${TIPO_SERVICO}`);
-    if (campo) campo.value = tipo;
+    if (tipo !== null) preencher(TIPO_SERVICO, tipo);
   };
 
   const tipoBtns = SERVICE_TYPES.map((t) =>
@@ -221,6 +265,7 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     if (!tipo) return;
     numberLabel.textContent = NUMBER_LABEL[tipo];
     mostrarDica();
+    fechamento.desenhar();
     // Trocar entre tipos com as mesmas perguntas não redesenha nada (mantém o que está na tela).
     const lista = questionsFor(tipo);
     if (lista === mostradas) return;
@@ -243,7 +288,7 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     { id: 'screen-os', 'data-mode': p.mode, class: 'space-y-4 pb-8' },
     h(
       'div',
-      { class: 'card p-4 flex items-center justify-between gap-3' },
+      { class: 'card cabecalho-tela p-4 flex items-center justify-between gap-3' },
       h(
         'div',
         { class: 'min-w-0' },

@@ -299,7 +299,7 @@
   box-shadow: none;
   transition: none;
 }
-:is([data-estilo='win98'], [data-estilo='xp'], [data-estilo='win10']) body {
+:is([data-estilo='win98'], [data-estilo='win10']) body {
   background: var(--app);
 }
 :is([data-estilo='win98'], [data-estilo='xp'], [data-estilo='win10']) #modal {
@@ -579,6 +579,9 @@
 
 /* ==========================================================================
  * Windows XP: Luna azul (claro) e Royale Noir (escuro).
+ * O claro segue o visual do Craft Panel (s_Craft_Panel): barra de título, painéis do Explorer, balões, botões e
+ * seletores, com valores do tema XP do classic-stylesheets (Niels Sonnich Poulsen, MIT). Não usa o CSS dele: as
+ * regras valem só neste tema e o toque continua em 44 px ou mais.
  * ========================================================================== */
 [data-estilo='xp'] {
   --font-sans: Tahoma, 'PT Sans', 'Trebuchet MS', Arial, ui-sans-serif, sans-serif;
@@ -592,29 +595,41 @@
   --xp-sel: #316ac5;
   --w-gray: #aca899;
   --xp-borda-btn: #003c74;
-  --xp-btn: linear-gradient(180deg, #ffffff 0, #fcfcfc 2px, #f6f6f3 5px, #f3f3ef 10px, #f0f0ea calc(100% - 4px), #ebebe5 calc(100% - 3px), #e0ded4 calc(100% - 2px), #d6d0c5 100%);
-  --xp-btn-ativo: linear-gradient(180deg, #d0cbbf 0, #dbd7ce 1px, #e2e0d8 2px, #e4e4dd 3px, #dfdfd6 calc(100% - 4px), #e2e1da calc(100% - 3px), #eaeae4 calc(100% - 2px), #f0f0ec 100%);
-  --xp-btn-anel: none;
-  --xp-hover: inset 0 1px #fff0cf, inset 0 2px #fdd889, inset 0 -1px #e59700, inset 0 -2px #f8b330, inset 1px 0 #fcca69, inset 2px 0 #fbca6a, inset -1px 0 #fcca69, inset -2px 0 #fbca6a;
-  --xp-foco: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
+  --xp-btn: linear-gradient(180deg, #ffffff 0%, #f0f0ea 100%);
+  --xp-btn-ativo: #e2e1d9;
+  --xp-btn-anel: inset -1px -2px 1px #d6d0c5;
+  --xp-btn-anel-ativo: inset 1px 2px 1px #d1ccc1, inset 0 -1px 1px #ffffff;
+  --xp-hover: inset 0 0 0 2px rgb(245 192 93 / 0.7);
+  --xp-foco: inset 0 0 0 2px rgb(111 152 207 / 0.7);
+  --xp-off-fg: #a1a192;
+  --xp-sel-borda: #1c4587;
+  --xp-link: #003399;
+  --xp-btn-titulo-sombra: inset 1px 1px rgb(0 0 0 / 0.1), inset -2px -2px 2px rgb(0 0 0 / 0.3);
+  --xp-fundo: linear-gradient(180deg, #0a5bb5, #3a8fe0 60%, #6db3ee) var(--app);
+  --xp-painel: linear-gradient(180deg, #fcfcfe 0%, #f4f3ee 100%);
+  --xp-painel-borda: #919b9c;
+  --xp-painel-sombra: inset -1px -1px #fcfcfe, 1px 1px #d0cebf, 2px 2px #e3e0d0;
+  --xp-grupo: #d6dff7;
+  --xp-grupo-titulo: linear-gradient(90deg, #ffffff, #c6d3f7);
+  --xp-seta-face: radial-gradient(circle at top left, #e1eafe, #aec8f7);
+  --xp-seta-borda: #adc3f6;
   --xp-off-borda: #c9c7ba;
   --xp-off-face: #f5f4ea;
   --xp-campo-borda: #7f9db9;
   --xp-grupo-borda: #d0d0bf;
-  --xp-titulo-sombra: 1px 1px #0f1089;
-  --xp-moldura: inset -1px -1px #00138c, inset 1px 1px #0831d9, inset -2px -2px #001ea0, inset 2px 2px #166aee, inset -3px -3px #003bda, inset 3px 3px #0855dd;
-  --xp-fechar: linear-gradient(180deg, #f0a997 0, #e98168 25%, #e46344 55%, #e04b25 80%, #cc3813 100%);
+  --xp-titulo-sombra: 1px 1px #0a1883;
+  --xp-moldura: inset -1px -1px #00138c, inset 1px 1px #0734da, inset -2px -2px #001da0, inset 2px 2px #166aee, inset -3px -3px #003ddc, inset 3px 3px #0855dd;
+  --xp-fechar: linear-gradient(135deg, #efa390 0%, transparent 20%), linear-gradient(90deg, #e98168 0%, transparent 40%), linear-gradient(180deg, #e98168 0%, transparent 30%), linear-gradient(to bottom right, #e66a4d, #e03802);
   --xp-fechar-hover: linear-gradient(180deg, #ffb3ab, #ff7f70 50%, #ed4a37);
   --xp-fechar-ativo: linear-gradient(180deg, #69220f, #a13217 50%, #ae3719);
-  --xp-barra: linear-gradient(180deg, #f9f8f3 0%, #ece9d8 86%, #d8d2bd 100%);
-  --titulo: linear-gradient(180deg, #0997ff 0%, #0053ee 8%, #0050ee 40%, #0066ff 88%, #0066ff 93%, #005bff 95%, #003dd7 96%, #003dd7 100%);
-  --app: #004e98;
+  --titulo: linear-gradient(90deg, #003ddc, transparent 5px), linear-gradient(270deg, rgb(0 14 125 / 0.5), transparent 5px), linear-gradient(180deg, #3d95ff 0%, #3d95ff 5%, #0054e3 10%, #0372ff 84%, #026afe 90%, #0144d0 97%, #0144d0 100%);
+  --app: #0a5bb5;
   --card: #ece9d8;
   --field: #ffffff;
   --fg: #000000;
   --muted: #000000;
   --subtle: #000000;
-  --sobre-app: #ffffff;
+  --sobre-app: #000000; /* o rodapé é uma barra de status */
   --brand: #316ac5;
   --brand-600: #0054e3;
   --brand-700: #003dd7;
@@ -642,6 +657,19 @@
   --xp-btn: linear-gradient(180deg, #e8eff7 0, #f8fcff 8%, #fcfdfd 20%, #edf4f7 45%, #e2eaf3 52%, #cbd8e9 62%, #becce0 72%, #adbed4 85%, #a5b7cf 94%, #9ab0d2 100%);
   --xp-btn-ativo: linear-gradient(180deg, #ccd8e9 0, #7994bb 6%, #abbcd2 18%, #c4d2e5 38%, #e6eef4 52%, #f3fafa 70%, #fdfefe 88%, #ffffff 96%, #a5b5cb 100%);
   --xp-btn-anel: inset 0 1px #839aba, inset 0 -1px #5b79a6;
+  --xp-btn-anel-ativo: none;
+  --xp-foco: inset -1px 1px #cee7ff, inset 1px 2px #98b8ea, inset -2px 2px #bcd4f6, inset 1px -1px #89ade4, inset 2px -2px #89ade4;
+  --xp-off-fg: var(--w-gray);
+  --xp-sel-borda: #26467e;
+  --xp-link: #26467e;
+  --xp-fundo: var(--app);
+  --xp-painel: var(--xp-face);
+  --xp-painel-borda: #a7a6aa;
+  --xp-painel-sombra: none;
+  --xp-grupo: var(--xp-face);
+  --xp-grupo-titulo: linear-gradient(90deg, #ffffff, #cdd2dc);
+  --xp-seta-face: linear-gradient(180deg, #f2f5f9, #b4c0d2);
+  --xp-seta-borda: #839aba;
   --xp-hover: inset 0 1px #ffed9b, inset 0 2px #efcf84, inset 0 -1px #ea8627, inset 0 -2px #f3b458, inset 1px 0 #e8b164, inset 2px 0 #f0d187, inset -1px 0 #e8b164, inset -2px 0 #f0d187;
   --xp-off-borda: #b2b6b2;
   --xp-off-face: #f4f4f2;
@@ -650,8 +678,7 @@
   --xp-fechar: linear-gradient(180deg, #f1795e 0, #de684e 45%, #d6351a 45%, #e95b39 75%, #f98b70 100%);
   --xp-fechar-hover: linear-gradient(180deg, #f89a84 0, #e8826a 45%, #e0502f 45%, #f0765a 75%, #fba38c 100%);
   --xp-fechar-ativo: linear-gradient(180deg, #9c2a14, #b8361c 50%, #c6452a);
-  --xp-barra: linear-gradient(180deg, #1f2739 0, #919195 3%, #66737c 7%, #5c6975 23%, #556271 37%, #4b5767 50%, #334151 50%, #2d394a 67%, #293344 77%, #232a3d 93%, #161d2d 100%);
-  --titulo: var(--xp-barra);
+  --titulo: linear-gradient(180deg, #1f2739 0, #919195 3%, #66737c 7%, #5c6975 23%, #556271 37%, #4b5767 50%, #334151 50%, #2d394a 67%, #293344 77%, #232a3d 93%, #161d2d 100%);
   --app: #0f1626;
   --card: #ebe9ed;
   --brand: #335ea8;
@@ -663,16 +690,46 @@
   --accent-700: #1c355f;
   --accent-fg: #26467e;
 }
+/* Fundo: a área de trabalho em degradê (na página inteira, sem "fixed": ver o body da base). */
+[data-estilo='xp'] body {
+  background: var(--xp-fundo);
+}
+/* Topo: a barra de título da janela. */
 [data-estilo='xp'] .barra-app {
-  background: var(--xp-barra);
-  border-bottom: 1px solid #aca899;
+  background: var(--titulo);
+  border-bottom: 1px solid #00138c;
 }
 [data-estilo='xp'][data-theme='dark'] .barra-app {
   border-bottom-color: #161d2d;
 }
-[data-estilo='xp'][data-theme='dark'] .barra-app h1 {
+[data-estilo='xp'] .barra-app h1 {
   color: #ffffff;
-  border-color: rgb(255 255 255 / 0.3);
+  border-color: rgb(255 255 255 / 0.4);
+  font-family: 'Trebuchet MS', 'PT Sans', Tahoma, sans-serif;
+  text-shadow: var(--xp-titulo-sombra);
+}
+[data-estilo='xp']:not([data-theme='dark']) .barra-app {
+  /* O ciano do logo some no azul: placa branca. */
+  & img {
+    padding: 3px 6px;
+    background: #ffffff;
+    border-radius: 3px;
+  }
+  /* Botões da barra de título (minimizar, maximizar...). */
+  & .btn-moldura {
+    background: linear-gradient(135deg, #bfd1fc 0%, transparent 20%), linear-gradient(90deg, #5e8bf7 0%, transparent 40%), linear-gradient(180deg, #5e8bf7 0%, transparent 30%), linear-gradient(to bottom right, #467ef5, #0760f3);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: var(--xp-btn-titulo-sombra);
+  }
+  & .btn-moldura:active:not(:disabled) {
+    background: linear-gradient(to bottom right, #3464c4, #054dc2);
+    color: #ffffff;
+    box-shadow: inset 1px 1px 1px rgb(0 0 0 / 0.8);
+  }
+  & .btn-moldura:focus-visible {
+    outline-color: #ffffff;
+  }
 }
 [data-estilo='xp'] .barra-app .selo-status {
   background: var(--xp-face);
@@ -680,10 +737,74 @@
   border-radius: 3px;
   color: var(--fg);
 }
-[data-estilo='xp'] :is(.card, .aviso) {
-  background: var(--xp-face);
-  border: 1px solid var(--xp-grupo-borda);
+/* Blocos: a página das abas. */
+[data-estilo='xp'] .card {
+  background: var(--xp-painel);
+  border: 1px solid var(--xp-painel-borda);
   border-radius: 3px;
+  box-shadow: var(--xp-painel-sombra);
+}
+/* Painel: os grupos do painel de tarefas do Explorer (título branco → azul, corpo azulado). */
+[data-estilo='xp'] .grupo {
+  padding: 0 0.875rem 0.875rem;
+  background: var(--xp-grupo);
+  border-color: #ffffff;
+  border-radius: 5px 5px 0 0;
+  box-shadow: none;
+}
+[data-estilo='xp'] .grupo-titulo {
+  margin: 0 -0.875rem 0.75rem;
+  padding: 0.5rem 0.875rem;
+  background: var(--xp-grupo-titulo);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+[data-estilo='xp'] :is(.grupo-titulo h2, .cabecalho-tela h2, .faixa-cabecalho p, .faixa-cabecalho h2) {
+  color: var(--xp-link);
+}
+[data-estilo='xp'] .cabecalho-tela {
+  background: var(--xp-grupo-titulo);
+}
+/* Aviso de atualização: a caixa amarela de nota. */
+[data-estilo='xp'] .aviso {
+  background: #ffffe1;
+  border: 1px solid #b9b58a;
+  border-radius: 0;
+}
+/* Avisos rápidos: balões, com a lâmpada na cor do tipo (o erro continua vermelho inteiro). */
+[data-estilo='xp'] .balao {
+  border: 1px solid #000000;
+  border-radius: 7px;
+  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.35);
+}
+[data-estilo='xp'] .balao:not(.balao-error) {
+  background: #ffffe1;
+  color: #000000;
+}
+[data-estilo='xp'] .balao:not(.balao-error)::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 1px solid var(--xp-sel-borda);
+  border-radius: 50%;
+  background: var(--xp-sel);
+}
+[data-estilo='xp'] .balao.balao-success::before {
+  border-color: #1a7a1a;
+  background: #35c435;
+}
+[data-estilo='xp'] .balao.balao-warning::before {
+  border-color: #94690a;
+  background: #f3b52a;
+}
+/* Rodapé: a barra de status. */
+[data-estilo='xp'] .rodape-app {
+  padding-top: 0.75rem;
+  background: var(--xp-face);
+  border-top: 1px solid #ffffff;
+  box-shadow: 0 -1px #aca899;
 }
 [data-estilo='xp'] .janela {
   background: var(--xp-face);
@@ -716,32 +837,38 @@
 }
 /* Faixa do cabeçalho: o título de grupo dos painéis do XP (branco → azul claro, texto azul). */
 [data-estilo='xp'] .faixa-cabecalho {
-  background: linear-gradient(90deg, #ffffff, #c6d3f7);
+  background: var(--xp-grupo-titulo);
   border-bottom: 1px solid var(--xp-grupo-borda);
-}
-[data-estilo='xp'] .faixa-cabecalho :is(p, h2) {
-  color: #215dc6;
 }
 /* Botões */
 [data-estilo='xp'] :is(.btn-moldura, .escolha) {
   background: var(--xp-btn);
   border: 1px solid var(--xp-borda-btn);
-  border-radius: 3px;
+  border-radius: 4px;
   color: #000000;
   font-weight: 400;
   box-shadow: var(--xp-btn-anel);
 }
 [data-estilo='xp'] .btn.btn-primary {
   box-shadow: var(--xp-foco);
+  font-weight: 700;
 }
 @media (hover: hover) {
   [data-estilo='xp'] :is(.btn-moldura, .escolha):hover:not(:disabled) {
     box-shadow: var(--xp-hover);
   }
 }
-[data-estilo='xp'] :is(.btn-moldura, .escolha):active:not(:disabled),
-[data-estilo='xp'] .escolha[aria-pressed='true'] {
+[data-estilo='xp'] :is(.btn-moldura, .escolha):active:not(:disabled) {
   background: var(--xp-btn-ativo);
+  color: #000000;
+  box-shadow: var(--xp-btn-anel-ativo);
+}
+/* Escolha marcada (SIM/NÃO, Comercial/Ocorrência, Solo/Dupla): a cor de seleção, visível no sol. */
+[data-estilo='xp'] .escolha[aria-pressed='true'] {
+  background: var(--xp-sel);
+  border-color: var(--xp-sel-borda);
+  color: #ffffff;
+  font-weight: 700;
   box-shadow: none;
 }
 [data-estilo='xp'] :is(.btn-moldura, .btn-ghost, .escolha, .opcao):focus-visible {
@@ -768,7 +895,7 @@
   opacity: 1;
   background: var(--xp-off-face);
   border-color: var(--xp-off-borda);
-  color: var(--w-gray);
+  color: var(--xp-off-fg);
   box-shadow: none;
   cursor: default;
 }
@@ -779,6 +906,7 @@
   border: 1px solid #ffffff;
   border-radius: 3px;
   color: #ffffff;
+  box-shadow: var(--xp-btn-titulo-sombra);
 }
 @media (hover: hover) {
   [data-estilo='xp'] .btn-fechar:hover {
@@ -818,9 +946,22 @@
 [data-estilo='xp'] .field[readonly] {
   background: var(--xp-face);
 }
+/* Lista suspensa: o botão de seta do XP, desenhado no próprio campo. */
+[data-estilo='xp'] select.field {
+  appearance: none;
+  padding-right: 2.5rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234d6185' stroke-width='2'/%3E%3C/svg%3E") right 10px center / 12px 8px no-repeat,
+    var(--xp-seta-face) right 4px center / 24px calc(100% - 8px) no-repeat,
+    linear-gradient(var(--xp-seta-borda), var(--xp-seta-borda)) right 3px center / 26px calc(100% - 6px) no-repeat,
+    var(--xp-window);
+}
 [data-estilo='xp'] select.field option {
   background: #ffffff;
   color: #000000;
+}
+[data-estilo='xp'].amostra {
+  background: var(--xp-fundo);
 }
 [data-estilo='xp'].amostra .amostra-janela {
   background: var(--xp-face);
@@ -900,7 +1041,7 @@
   --sobre-app: color-mix(in srgb, #ffffff 60%, #000000);
   --brand-fg: #76b9ed;
   --accent-fg: #a6d8ff;
-  --danger-fg: #ff99a4;
+  --danger-fg: #ffb0b8; /* #ff99a4 no botão dentro do cartão ficaria abaixo de 4,5:1 */
   --err: #fff000;
   color-scheme: dark;
 }
@@ -1077,4 +1218,114 @@
 :is([data-estilo='win98'], [data-estilo='xp'], [data-estilo='win10']) .card.faltando {
   border-color: var(--err);
   box-shadow: 0 0 0 2px var(--err);
+}
+
+/*
+ * Caixas de marcar do formulário de fechamento (`<input type=checkbox class="marcar">` + texto, ui/formulario.ts),
+ * desenhadas como as de cada sistema (as mesmas do Ferracine_Hub). Referências: nielssp/classic-stylesheets (win9x e
+ * winxp) e virtualvivek/windows-ui (Windows 10), as duas MIT. No celular a caixa clássica vai de 13 para 20 px e o
+ * texto conta como área de toque.
+ */
+:root {
+  --visto-moderno: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --visto-classico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E");
+  --visto-win10: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M3.5 10.5 7.5 14.5 16.5 5.5'/%3E%3C/svg%3E");
+}
+.marcar {
+  appearance: none;
+  flex-shrink: 0;
+  display: grid;
+  place-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 2px solid color-mix(in srgb, var(--fg) 40%, transparent);
+  border-radius: 0.4rem;
+  background: var(--field);
+  cursor: pointer;
+}
+.marcar::after {
+  content: '';
+  width: 0.95rem;
+  height: 0.95rem;
+  background: #ffffff;
+  -webkit-mask: var(--visto-moderno) center / contain no-repeat;
+  mask: var(--visto-moderno) center / contain no-repeat;
+  opacity: 0;
+}
+.marcar:checked {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+}
+.marcar:checked::after {
+  opacity: 1;
+}
+.marcar:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+:is([data-estilo='win98'], [data-estilo='xp'], [data-estilo='win10']) .marcar {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+}
+:is([data-estilo='win98'], [data-estilo='xp'], [data-estilo='win10']) .caixa-texto {
+  font-weight: 400;
+}
+/* 98 e XP: visto clássico (máscara de 7/13 da caixa) e, no foco, o retângulo pontilhado em volta do texto. */
+:is([data-estilo='win98'], [data-estilo='xp']) .marcar::after {
+  width: 11px;
+  height: 11px;
+  background: var(--w-window-fg);
+  -webkit-mask-image: var(--visto-classico);
+  mask-image: var(--visto-classico);
+}
+:is([data-estilo='win98'], [data-estilo='xp']) .marcar:focus-visible {
+  outline: none;
+}
+:is([data-estilo='win98'], [data-estilo='xp']) .marcar:focus-visible + .caixa-texto {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
+/* 98 (e o Alto Contraste Preto do escuro): campo afundado, bisel de 2 px. */
+[data-estilo='win98'] .marcar {
+  border: none;
+  background: var(--w-window);
+  box-shadow: var(--bisel-campo);
+}
+/* XP (Luna): borda azul, fundo em degradê, visto verde; laranja ao passar o mouse. */
+[data-estilo='xp'] .marcar {
+  border: 1px solid #1c5180;
+  background: radial-gradient(circle at 0 0, #dcdcd7 0, #ffffff 75%);
+}
+@media (hover: hover) {
+  [data-estilo='xp'] .marcar:hover {
+    box-shadow: inset 1px 1px 1px #fff0cf, inset 0 0 0 3px #f8b636;
+  }
+}
+[data-estilo='xp'] .marcar:active {
+  background: radial-gradient(circle at 0 0, #b0b0a7 0, #f1efdf 75%);
+  box-shadow: none;
+}
+[data-estilo='xp'] .marcar::after {
+  background: #21a121;
+}
+/* Windows 10: borda de 2 px (BaseMedium); marcado = cor de destaque com visto branco; foco em volta do controle. */
+[data-estilo='win10'] .marcar {
+  border-color: var(--w10-base-medium);
+  background: transparent;
+}
+[data-estilo='win10'] .marcar:checked {
+  background: var(--w10-accent);
+  border-color: var(--w10-accent);
+}
+[data-estilo='win10'] .marcar::after {
+  width: 16px;
+  height: 16px;
+  -webkit-mask-image: var(--visto-win10);
+  mask-image: var(--visto-win10);
+}
+[data-estilo='win10'] .marcar:focus-visible {
+  outline: 2px solid var(--w10-base);
+  outline-offset: 2px;
 }

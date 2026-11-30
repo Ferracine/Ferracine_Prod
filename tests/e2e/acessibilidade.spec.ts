@@ -29,7 +29,10 @@ for (const estilo of ESTILOS) {
       achadas.push(...(await violacoes('tela da OS sem tipo')));
       await page.locator('[data-tipo="OCORRENCIA"]').click();
       await page.locator('[data-question="clientePresente"] [data-choice="Sim"]').click();
+      await page.locator('#formulario-os .marcar').first().check();
       achadas.push(...(await violacoes('tela da OS')));
+      await page.locator('[data-tipo="COMERCIAL"]').click();
+      achadas.push(...(await violacoes('formulário da comercial')));
       expect(achadas).toEqual([]);
     });
   }

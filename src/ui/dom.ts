@@ -1,4 +1,5 @@
 import { createElement, type IconNode } from 'lucide';
+import type { InputKind } from '../domain/types';
 
 type Child = Node | string | number | null | undefined | false;
 type Children = Child | Child[];
@@ -92,6 +93,21 @@ export function marcarFaltando(el: Element | null | undefined): void {
     for (const ev of eventos) el.removeEventListener(ev, limpa);
   };
   for (const ev of eventos) el.addEventListener(ev, limpa);
+}
+
+/** Atributos do campo conforme a resposta: teclado do celular, relógio ou caixa aberta (textarea). */
+export function inputAttrs(input: InputKind | undefined): Record<string, string> {
+  switch (input) {
+    case 'time':
+      return { type: 'time' };
+    case 'numeric':
+    case 'decimal':
+      return { type: 'text', inputmode: input };
+    case 'longo':
+      return { rows: '4' };
+    default:
+      return { type: 'text' };
+  }
 }
 
 /** Handler de `onKeydown` que executa `action` ao apertar Enter (tecla "Próximo"/"OK" do teclado do celular). */

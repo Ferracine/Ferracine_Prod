@@ -387,6 +387,38 @@
    "fontWeight": "800",
    "outlineStyle": "none",
    "textShadow": "none"
+  },
+  "caixaMarcada": {
+   "color": "rgb(230, 245, 238)",
+   "backgroundColor": "rgb(4, 120, 87)",
+   "backgroundImage": "none",
+   "borderTopColor": "rgb(4, 120, 87)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "rgb(4, 120, 87)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "6.4px",
+   "boxShadow": "none",
+   "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
+  },
+  "caixaLivre": {
+   "color": "rgb(230, 245, 238)",
+   "backgroundColor": "rgb(8, 25, 18)",
+   "backgroundImage": "none",
+   "borderTopColor": "color(srgb 0.901961 0.960784 0.933333 / 0.4)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "color(srgb 0.901961 0.960784 0.933333 / 0.4)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "6.4px",
+   "boxShadow": "none",
+   "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
   }
  }
 }

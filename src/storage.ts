@@ -68,8 +68,11 @@ const tipoServico: Leitor<ServiceType> = (v) => SERVICE_TYPES.find((t) => t === 
 const ID: Leitor<string> = (v) => texto(v) || INVALIDO;
 const respostas: Leitor<Record<string, Answer>> = (v) => (v && typeof v === 'object' ? (v as Record<string, Answer>) : INVALIDO);
 
+/** Formulário de fechamento (texto por id do campo); OS gravada antes dele: vazio. */
+const formulario: Leitor<Record<string, string>> = (v) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
+
 /** OS em preenchimento (tipo null = ainda não escolhido): tipo desconhecido ou sem respostas, é descartada (em vez de travar a tela da OS). */
-const RASCUNHO: Esquema<OSDraft> = { osNumber: texto, serviceType: (v) => (v === null ? null : tipoServico(v)), serviceCode: texto, answers: respostas };
+const RASCUNHO: Esquema<OSDraft> = { osNumber: texto, serviceType: (v) => (v === null ? null : tipoServico(v)), serviceCode: texto, answers: respostas, formulario };
 
 /**
  * OS registrada: os campos do rascunho + id (sem ele não dá para editar nem excluir: a OS sai) e horário. A ordem dos

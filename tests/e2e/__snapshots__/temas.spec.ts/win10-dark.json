@@ -161,7 +161,7 @@
    "textShadow": "none"
   },
   "cancelar": {
-   "color": "rgb(255, 153, 164)",
+   "color": "rgb(255, 176, 184)",
    "backgroundColor": "color(srgb 1 1 1 / 0.2)",
    "backgroundImage": "none",
    "borderTopColor": "rgba(0, 0, 0, 0)",
@@ -177,7 +177,7 @@
    "textShadow": "none"
   },
   "lixeira": {
-   "color": "rgb(255, 153, 164)",
+   "color": "rgb(255, 176, 184)",
    "backgroundColor": "color(srgb 1 1 1 / 0.2)",
    "backgroundImage": "none",
    "borderTopColor": "rgba(0, 0, 0, 0)",
@@ -275,7 +275,7 @@
    "textShadow": "none"
   },
   "excluir": {
-   "color": "rgb(255, 153, 164)",
+   "color": "rgb(255, 176, 184)",
    "backgroundColor": "color(srgb 1 1 1 / 0.2)",
    "backgroundImage": "none",
    "borderTopColor": "rgba(0, 0, 0, 0)",
@@ -380,6 +380,38 @@
    "borderTopWidth": "2px",
    "borderTopStyle": "solid",
    "borderBottomColor": "rgba(0, 0, 0, 0)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "0px",
+   "boxShadow": "none",
+   "fontFamily": "\"Segoe UI\", Selawik, system-ui, ui-sans-serif, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
+  },
+  "caixaMarcada": {
+   "color": "rgb(255, 255, 255)",
+   "backgroundColor": "rgb(0, 119, 214)",
+   "backgroundImage": "none",
+   "borderTopColor": "rgb(0, 119, 214)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "rgb(0, 119, 214)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "0px",
+   "boxShadow": "none",
+   "fontFamily": "\"Segoe UI\", Selawik, system-ui, ui-sans-serif, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
+  },
+  "caixaLivre": {
+   "color": "rgb(255, 255, 255)",
+   "backgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundImage": "none",
+   "borderTopColor": "color(srgb 1 1 1 / 0.6)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "color(srgb 1 1 1 / 0.6)",
    "borderBottomWidth": "2px",
    "borderTopLeftRadius": "0px",
    "boxShadow": "none",

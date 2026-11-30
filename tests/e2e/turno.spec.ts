@@ -84,7 +84,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await novaOS(page, 'comercial', '709');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('709');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
   await page.locator('#q-tipo').fill('LIGAÇÃO NOVA');
   await marcar(page, 'clientePresente', 'Sim');
   await salvar(page);
@@ -102,8 +102,8 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
 
   // Ocorrência: as mesmas perguntas da comercial, na mesma ordem (o medidor novo escondido); a DITAIS é obrigatória.
   await novaOS(page, 'ocorrencia', '508', '456', null);
-  await expect(page.locator('#screen-os [data-question]')).toHaveCount(15);
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
+  await expect(page.locator('#screen-os [data-question]')).toHaveCount(16);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
   await expect(page.locator('#screen-os [data-question]').first()).toHaveAttribute('data-question', 'tipo');
   await salvar(page);
   await expect(page.getByRole('status').last()).toContainText('resposta obrigatória');
@@ -164,7 +164,7 @@ test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro
   await expect(page.locator('#os-code-hint')).toContainText('166 serviços comerciais');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
   await expect(page.locator('#q-tipo')).toHaveValue('');
   await expect(page.getByLabel('Número da OS comercial')).toBeVisible();
   // Sem código não salva: avisa e leva ao campo.
@@ -226,6 +226,216 @@ test('o código do serviço preenche "Qual tipo de serviço?" pelo banco do tipo
   await salvar(page);
   await page.getByRole('button', { name: 'Ver respostas OS S/N' }).click();
   await expect(page.getByRole('dialog')).toContainText('TROCA DE MEDIDOR');
+});
+
+test('formulário de fechamento da ocorrência: abaixo das informações adicionais, com o que vem da OS, Copiar e Limpar', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  /** Copia e espera a área de transferência ter exatamente `texto` (zerada antes: não vale a cópia anterior). */
+  const copia = async (texto: string) => {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.locator('#btn-copiar-form').click();
+    await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r', '')).toBe(texto);
+    await expect(page.getByRole('status').last()).toContainText('Formulário copiado');
+  };
+  await iniciarTurno(page);
+  await novaOS(page, 'ocorrencia', '508', '456');
+  // Entre as informações adicionais e o Salvar.
+  const y = async (sel: string) => (await page.locator(sel).boundingBox())!.y;
+  expect(await y('#formulario-os')).toBeGreaterThan(await y('#q-infoAdicional'));
+  expect(await y('#btn-os-save')).toBeGreaterThan(await y('#formulario-os'));
+  await expect(page.locator('#f-oc')).toHaveValue('456');
+  await expect(page.locator('#f-oc')).toHaveAttribute('readonly', '');
+  // Vem da OS, acompanhando o que é digitado acima.
+  await page.locator('#q-dispositivo').fill('chave 22');
+  await page.locator('#q-medidorInstNum').fill('333');
+  await page.locator('#q-infoAdicional').fill('chuva forte');
+  await page.locator('#os-number').fill('457');
+  await page.locator('#q-utm').fill('20l 1 2');
+  await expect(page.locator('#f-utmOS')).toHaveValue('20L 1 2');
+  await expect(page.locator('#f-oc')).toHaveValue('457');
+  await expect(page.locator('#f-obs')).toHaveValue('CHUVA FORTE');
+  await expect(page.locator('#f-equipamento option')).toHaveText(['—', 'CHAVE 22', '333', 'CHAVE 22 / 333']);
+  await expect(page.locator('#f-equipamento option:checked')).toHaveText('CHAVE 22 / 333');
+  // A escolha continua quando o texto é corrigido acima.
+  await page.locator('#f-equipamento').selectOption({ label: 'CHAVE 22' });
+  await page.locator('#q-dispositivo').fill('chave 23');
+  await expect(page.locator('#f-equipamento option:checked')).toHaveText('CHAVE 23');
+  // Preenchido à mão.
+  await page.locator('#f-causa').fill('galho na rede');
+  await page.locator('#f-eloRetirado').selectOption('10K');
+  await page.locator('#f-eloInstalado').selectOption('N/A');
+  await page.locator('[data-campo="fase"]').getByLabel('C', { exact: true }).check();
+  await page.locator('[data-campo="fase"]').getByLabel('A', { exact: true }).check();
+  await page.locator('#f-horario').fill('14:30');
+  const texto = 'OC: 457\nEQUIPAMENTO: CHAVE 23\nUTM: 20L 1 2\nCAUSA: GALHO NA REDE\nELO RETIRADO: 10K\nELO INSTALADO: N/A\nFASE: A, C\nHORARIO DE FECHAMENTO: 14:30\nOBS: CHUVA FORTE';
+  await copia(texto);
+  // O app fechou no meio: continua preenchido. Salvo na OS e no lápis também.
+  await page.reload();
+  await expect(page.locator('#f-causa')).toHaveValue('GALHO NA REDE');
+  await expect(page.locator('[data-campo="fase"]').getByLabel('A', { exact: true })).toBeChecked();
+  await salvar(page);
+  await page.getByRole('button', { name: 'Editar OS 457' }).click();
+  await copia(texto);
+  // Limpar: confirma, apaga o preenchido e mantém o que vem da OS.
+  await page.locator('#btn-limpar-form').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.locator('#f-causa')).toHaveValue('GALHO NA REDE');
+  await page.locator('#btn-limpar-form').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Limpar', exact: true }).click();
+  await expect(page.locator('#f-causa')).toHaveValue('');
+  await copia('OC: 457\nEQUIPAMENTO: CHAVE 23 / 333\nUTM: 20L 1 2\nCAUSA:\nELO RETIRADO:\nELO INSTALADO:\nFASE:\nHORARIO DE FECHAMENTO:\nOBS: CHUVA FORTE');
+  // Já em branco: só avisa.
+  await page.locator('#btn-limpar-form').click();
+  await expect(page.getByRole('status').last()).toContainText('já está em branco');
+});
+
+test('UTM: entre o tipo e o KM; o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -8.76116, longitude: -63.90043, accuracy: 8 });
+  await iniciarTurno(page);
+  await novaOS(page, 'ocorrencia', '508', '1');
+  expect(await page.locator('#screen-os [data-question]').evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute('data-question')))).toEqual(['tipo', 'utm', 'kmIni']);
+  await page.locator('#btn-gps-utm').click();
+  await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
+  await expect(page.getByRole('status').last()).toContainText('precisão de 8 m');
+  await expect(page.locator('#f-utmOS')).toHaveValue('20L 400962 9031435');
+  await expect(page.locator('#btn-gps-utm')).toContainText('Pegar UTM');
+  // Guardada na hora, como o digitado.
+  await page.reload();
+  await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
+  await page.locator('#q-utm').fill('20l 400000 9000000');
+  await expect(page.locator('#f-utmOS')).toHaveValue('20L 400000 9000000');
+});
+
+test('UTM: espera uma leitura boa; sem permissão avisa; não salva no meio da busca; parar e cancelar não deixam restos', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const w = window as unknown as { gps?: PositionCallback; erro?: PositionErrorCallback; escutas: number };
+    w.escutas = 0;
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        watchPosition: (ok: PositionCallback, erro: PositionErrorCallback) => {
+          Object.assign(w, { gps: ok, erro });
+          return ++w.escutas;
+        },
+        clearWatch: () => w.escutas--,
+      },
+    });
+  });
+  type W = { gps: PositionCallback; erro: PositionErrorCallback; escutas: number };
+  const leitura = (accuracy: number) => page.evaluate((a) => (window as unknown as W).gps({ coords: { latitude: -8.76116, longitude: -63.90043, accuracy: a } } as GeolocationPosition), accuracy);
+  const recusa = (code: number) => page.evaluate((c) => (window as unknown as W).erro({ code: c } as GeolocationPositionError), code);
+  const escutas = () => page.evaluate(() => (window as unknown as W).escutas);
+  const botao = page.locator('#btn-gps-utm');
+  const aviso = page.getByRole('status').last();
+  await iniciarTurno(page);
+  await novaOS(page, 'comercial', '709', '1');
+
+  // A primeira leitura (antena) não serve; a boa, sim.
+  await botao.click();
+  await leitura(800);
+  await expect(botao).toContainText('parar');
+  await expect(page.locator('#q-utm')).toHaveValue('');
+  // Salvar no meio da busca perderia a UTM pedida: avisa e espera.
+  await salvar(page);
+  await expect(aviso).toContainText('ainda está procurando');
+  await expect(page.locator('#screen-os')).toBeVisible();
+  await leitura(9);
+  await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
+  expect(await escutas()).toBe(0);
+
+  // Só leitura ruim até o prazo: não troca o que está no campo. Razoável (até 100 m): usa, com aviso.
+  await page.locator('#q-utm').fill('20L 5 6');
+  await botao.click();
+  await leitura(2000);
+  await page.clock.fastForward(46_000);
+  await expect(aviso).toContainText('GPS impreciso (2000 m)');
+  await expect(page.locator('#q-utm')).toHaveValue('20L 5 6');
+  await botao.click();
+  await leitura(60);
+  await page.clock.fastForward(46_000);
+  await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
+
+  // Digitou enquanto esperava: vale o digitado. Sem permissão: avisa.
+  await botao.click();
+  await page.locator('#q-utm').fill('20L 7 8');
+  await expect(botao).toContainText('Pegar UTM'); // digitar já para a busca
+  expect(await escutas()).toBe(0);
+  await leitura(5);
+  await expect(page.locator('#q-utm')).toHaveValue('20L 7 8');
+  await botao.click();
+  await recusa(1);
+  await expect(aviso).toContainText('Localização precisa não permitida');
+  // Sem resposta nenhuma (GPS desligado, permissão sem resposta): o prazo libera o botão.
+  await botao.click();
+  await recusa(2);
+  await page.clock.fastForward(46_000);
+  await expect(aviso).toContainText('O GPS não achou a posição');
+  // Parar.
+  await botao.click();
+  await botao.click();
+  await expect(botao).toContainText('Pegar UTM');
+
+  // Cancelou a OS antes de o GPS responder: ela não volta.
+  await botao.click();
+  await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Descartar OS' }).click();
+  expect(await escutas()).toBe(0); // sair da tela desliga o GPS
+  await leitura(5);
+  await page.reload();
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+});
+
+test('UTM no APK: localização desligada avisa na hora e permissão negada oferece as configurações do Android', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.ligada = false;
+    w.FerracineAndroid = { setSystemBars: () => undefined, isLocationEnabled: () => w.ligada, openSettings: (q: string) => (w.tela = q) };
+    Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: (_: unknown, erro: PositionErrorCallback) => (erro({ code: 1 } as GeolocationPositionError), 1), clearWatch: () => undefined } });
+  });
+  await page.route('https://api.github.com/**', (route) => route.abort());
+  const tela = () => page.evaluate(() => (window as unknown as { tela?: string }).tela);
+  await iniciarTurno(page);
+  await novaOS(page, 'ocorrencia', '508', '1');
+  await page.locator('#btn-gps-utm').click();
+  await expect(page.getByRole('dialog')).toContainText('localização do celular está desligada');
+  await page.getByRole('button', { name: 'Digitar a UTM' }).click();
+  expect(await tela()).toBeUndefined();
+  await page.locator('#btn-gps-utm').click();
+  await page.getByRole('button', { name: 'Abrir configurações' }).click();
+  expect(await tela()).toBe('location');
+  // Ligada, mas sem permissão: a tela do app.
+  await page.evaluate(() => ((window as unknown as { ligada: boolean }).ligada = true));
+  await page.locator('#btn-gps-utm').click();
+  await expect(page.getByRole('dialog')).toContainText('não permitida');
+  await page.getByRole('button', { name: 'Abrir configurações' }).click();
+  expect(await tela()).toBe('app');
+  await expect(page.locator('#btn-gps-utm')).toContainText('Pegar UTM');
+});
+
+test('formulário de fechamento da comercial; trocar o tipo troca o formulário', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await iniciarTurno(page);
+  await novaOS(page, 'comercial', '709', '88');
+  await expect(page.locator('#f-comercial')).toHaveValue('88');
+  await expect(page.locator('#f-obs')).toHaveCount(0);
+  await page.locator('#f-ia').fill('12,5');
+  await page.locator('#f-van').fill('127');
+  await page.locator('#f-fasesCliente').fill('a e n');
+  await page.locator('#btn-copiar-form').click();
+  await expect(page.getByRole('status').last()).toContainText('Formulário copiado');
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r', '')).toBe(
+    'Comercial: 88\nCORRENTE:\nIN:\nIA: 12,5\nIB:\nIC:\nTENSÃO:\nVan: 127\nVbn:\nVcn:\nVab:\nVbc:\nVac:\nCLIENTE LIGADO NAS FASES: A E N',
+  );
+  await page.locator('[data-tipo="OCORRENCIA"]').click();
+  await expect(page.locator('#f-oc')).toHaveValue('88');
+  await expect(page.locator('#f-ia')).toHaveCount(0);
+  // Limpar a ocorrência não mexe na comercial; voltando antes de salvar, o preenchido continua.
+  await page.locator('#f-causa').fill('X');
+  await page.locator('#btn-limpar-form').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Limpar', exact: true }).click();
+  await page.locator('[data-tipo="COMERCIAL"]').click();
+  await expect(page.locator('#f-ia')).toHaveValue('12,5');
 });
 
 test('OS nova: digitar só o código e cancelar pede confirmação', async ({ page }) => {

@@ -1,3 +1,6 @@
+/** Telas de configuração do Android que o app abre. */
+export type TelaConfiguracao = 'location' | 'app';
+
 /**
  * Ponte com o APK (android/: WebView + FerracineBridge.kt). No navegador/PWA ela não existe e o app usa as APIs web.
  * Na WebView, baixar um blob, abrir em nova aba e navigator.share não funcionam: o PDF vai
@@ -9,6 +12,10 @@ interface AndroidBridge {
   saveFile(base64: string, fileName: string, mime: string): string;
   openFile(base64: string, fileName: string, mime: string): string;
   shareFile(base64: string, fileName: string, mime: string): string;
+  /** A localização do celular está ligada (a permissão do app é outra coisa). */
+  isLocationEnabled(): boolean;
+  /** Abre a configuração do Android: a localização do celular ou a tela do app (permissões). */
+  openSettings(qual: TelaConfiguracao): void;
   /** Cor de fundo do tema (#rrggbb) e modo, para as barras de status e de navegação acompanharem o app. */
   setSystemBars(color: string, dark: boolean): void;
   /**

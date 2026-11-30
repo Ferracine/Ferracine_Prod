@@ -16,6 +16,11 @@ export function formatHorario(h: Pick<ShiftHeader, 'horaInicio' | 'horaFim'>): s
   return `${h.horaInicio} às ${h.horaFim}`;
 }
 
+/** Quebras de linha e espaços repetidos viram um espaço. */
+export function umaLinha(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 export function orDash(value: string): string {
   return value.trim() || '-';
 }

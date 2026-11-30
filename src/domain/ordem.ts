@@ -1,4 +1,6 @@
 import { isVisible, questionsFor, TIPO_SERVICO, visibleQuestions } from './catalog';
+import { umaLinha } from './format';
+import { formularioDoTipo } from './formulario';
 import { descricaoServico, limparCodigo } from './servicos';
 import type { Answer, AnswerRow, OrdemServico, OSDraft, Question, ServiceType } from './types';
 
@@ -9,7 +11,7 @@ import type { Answer, AnswerRow, OrdemServico, OSDraft, Question, ServiceType } 
 
 /** OS nova em branco: tipo, número (opcional, vazio = S/N), código e respostas são preenchidos na tela da OS. */
 export function startDraft(): OSDraft {
-  return { osNumber: '', serviceType: null, serviceCode: '', answers: {} };
+  return { osNumber: '', serviceType: null, serviceCode: '', answers: {}, formulario: {} };
 }
 
 /**
@@ -33,6 +35,7 @@ export function isUnchanged(draft: OSDraft): boolean {
   return (
     !draft.osNumber.trim() &&
     !draft.serviceCode.trim() &&
+    Object.values(draft.formulario).every((v) => !v.trim()) &&
     (!draft.serviceType || visibleQuestions(draft.serviceType, draft.answers).every((q) => normalizeAnswer(q, draft.answers[q.id]).kind === 'skipped'))
   );
 }
@@ -70,7 +73,7 @@ function checked(edit: OSDraft): { ok: true; draft: OSComTipo } | RuleError {
   }
   return {
     ok: true,
-    draft: { osNumber: edit.osNumber.trim(), serviceType: type, serviceCode, answers: edit.answers },
+    draft: { osNumber: edit.osNumber.trim(), serviceType: type, serviceCode, answers: edit.answers, formulario: edit.formulario },
   };
 }
 
@@ -106,6 +109,7 @@ export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico 
     serviceType: draft.serviceType,
     serviceCode: draft.serviceCode,
     answers,
+    formulario: formularioDoTipo(draft.serviceType, draft.formulario),
     registradaEm: now.toISOString(),
   };
 }
@@ -115,7 +119,7 @@ function normalizeAnswer(q: Question, ans: Answer | undefined): Answer {
   if (!ans || ans.kind === 'skipped') return { kind: 'skipped' };
   if (ans.kind === 'text') {
     // Caixa aberta: quebras de linha e espaços repetidos viram um espaço (uma linha por OS na folha, como as outras).
-    const value = (q.input === 'longo' ? ans.value.replace(/\s+/g, ' ') : ans.value).trim();
+    const value = q.input === 'longo' ? umaLinha(ans.value) : ans.value.trim();
     return q.type === 'text' && value ? { kind: 'text', value } : { kind: 'skipped' };
   }
   return q.type === 'yesno' ? { kind: 'choice', choice: ans.choice } : { kind: 'skipped' };

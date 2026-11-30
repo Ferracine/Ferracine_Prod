@@ -25,7 +25,7 @@ houver, só serve para o app se atualizar.
    de códigos dos dois tipos (166 comerciais e 32 de ocorrência, da lista de atividades TME e do POP 006): digitado o código, **"Qual tipo de
    serviço?" é preenchido sozinho** (ex.: 508 → FE FALTA DE ENERGIA). Dá para escrever por cima; o que o eletricista
    escreve não é trocado. Código fora da tabela também vale: aí o tipo é escrito à mão.
-   - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, KM inicial, hora inicial, cliente presente,
+   - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, UTM (pelo GPS, num botão, ou digitada), KM inicial, hora inicial, cliente presente,
      lançou ramal, dispositivo manobrado (disjuntor, chave, religador, transformador...), número e leitura do medidor
      instalado (o da UC), **foi instalado novo medidor?** (SIM abre,
      recuados, o número e a leitura do medidor novo), **DITAIS** (obrigatória), KM final, horário final,
@@ -34,6 +34,9 @@ houver, só serve para o app se atualizar.
      o da UC para MEDIDOR RETIRADO.
    - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).
+   - Abaixo das informações adicionais fica o **formulário de fechamento**, com **Copiar** e **Limpar** (não vai para o
+     PDF). Comercial: número, correntes, tensões e fases do cliente. Ocorrência: OC, equipamento (dispositivo manobrado
+     e/ou medidor da OS), UTM, causa, elos, fase, horário e OBS. Número, equipamento, UTM e OBS vêm sozinhos da OS.
 3. **Tela da OS**: tipo (Comercial ou Ocorrência), número (opcional: vazio vira "S/N"), código (obrigatório) e todas as perguntas numa página só, a
    mesma do lápis. Responda o que souber e toque em **Salvar OS**. A última pergunta, **Informações adicionais**, é uma caixa aberta
    para relatar o que for necessário; vai direto para a coluna INFORMAÇÃO ADICIONAL. O que é
@@ -82,7 +85,9 @@ escolha, segue o celular):
   (moldura preta no 98, anel azul no XP, cor de destaque no 10). Em ordem cronológica:
   - **Tema 4 – Windows 98**: esquema "Windows Standard" (área de trabalho `#008080`, face `#C0C0C0`, título
     `#000080 → #1084D0`); escuro = "High Contrast Black".
-  - **Tema 5 – Windows XP**: Luna azul (face `#ECE9D8`, botão com borda `#003C74`, hover laranja); escuro = Royale
+  - **Tema 5 – Windows XP**: Luna azul no visual do Craft Panel (topo como barra de título, painéis do Explorer, balões
+    amarelos, seta do XP nas listas e rodapé como barra de status), com valores do tema XP do
+    [classic-stylesheets](https://github.com/nielssp/classic-stylesheets), de Niels Sonnich Poulsen (MIT); escuro = Royale
     Noir, que no XP só escurece moldura, barras e área de trabalho (janelas e botões continuam claros). Sem verde:
     o destaque é o azul do próprio sistema.
   - **Tema 6 – Windows 10**: claro e escuro do Windows 10, botão cinza de 20% com borda de 2px no hover, botão de

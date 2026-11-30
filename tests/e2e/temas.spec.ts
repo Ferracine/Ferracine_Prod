@@ -101,12 +101,15 @@ for (const estilo of ESTILOS) {
       await page.locator('#btn-new-servico').click();
       await page.locator('[data-tipo="OCORRENCIA"]').click();
       await page.locator('[data-question="clientePresente"] [data-choice="Sim"]').click();
+      await page.locator('#formulario-os .marcar').first().check();
       r.os = await estilos(page, {
         campo: '#os-code',
         pergunta: '[data-question="tipo"]',
         escolhaMarcada: '[data-question="clientePresente"] [data-choice="Sim"]',
         escolhaLivre: '[data-question="clientePresente"] [data-choice="Não"]',
         salvar: '#btn-os-save',
+        caixaMarcada: '#formulario-os .marcar:checked',
+        caixaLivre: '#formulario-os .marcar:not(:checked)',
       });
       expect(JSON.stringify(r, null, 1)).toMatchSnapshot(`${estilo}-${tema}.json`);
     });

@@ -18,8 +18,8 @@ function escolha(answers: Record<string, Answer>, id: string): Choice | undefine
   return a?.kind === 'choice' ? a.choice : undefined;
 }
 
-/** Comercial: "Foi instalado novo medidor?" = SIM (troca de medidor). */
-const trocou = (a: Record<string, Answer>) => escolha(a, 'novoMedidor') === 'Sim';
+/** "Foi instalado novo medidor?" = SIM (troca de medidor). */
+export const trocou = (a: Record<string, Answer>) => escolha(a, 'novoMedidor') === 'Sim';
 
 const MEDIDOR_INST_NUM: Question = { id: 'medidorInstNum', text: 'Digite o número do medidor instalado', type: 'text', placeholder: 'Nº do medidor...', espelho: 'medidorInstalado' };
 const LEITURA_INST: Question = { id: 'leituraInst', text: 'Qual a leitura do medidor instalado?', type: 'text', placeholder: 'Leitura atual...', input: 'decimal', espelho: 'leituraInstalado' };
@@ -44,6 +44,7 @@ export const TIPO_SERVICO = 'tipo';
 
 const COMERCIAL: readonly Question[] = [
   { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', short: 'Tipo' },
+  { id: 'utm', text: 'UTM', type: 'text', placeholder: 'Ex: 20L 400962 9031435', short: 'UTM', gps: true },
   KM_INI,
   HORA_INI,
   { id: 'clientePresente', text: 'Cliente presente?', type: 'yesno', espelho: 'clientePresente' },

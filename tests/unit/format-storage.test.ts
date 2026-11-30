@@ -62,15 +62,15 @@ describe('armazenamento', () => {
     const data: AppData = {
       version: 3,
       header: { ...header, equipe: 'PVH-01', viatura: 'ABC1D23', bodycam2: 'BC-9', lider: 't1' },
-      ordens: [{ id: '1', osNumber: '10', serviceType: 'COMERCIAL', serviceCode: '28', answers: { tipo: { kind: 'skipped' } }, registradaEm: '2026-11-20T10:00:00.000Z' }],
-      draft: { osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {} },
+      ordens: [{ id: '1', osNumber: '10', serviceType: 'COMERCIAL', serviceCode: '28', answers: { tipo: { kind: 'skipped' } }, formulario: { ia: '12,5' }, registradaEm: '2026-11-20T10:00:00.000Z' }],
+      draft: { osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {}, formulario: { causa: 'GALHO' } },
       sheets: [{ header, ordens: [], fechadaEm: '2026-11-19T20:00:00.000Z', tecnicos, baixadaEm: '' }],
       eletricistas: [{ id: 'e1', nome: 'ANA', matricula: '1' }],
       lastHeader: header,
       tecnicos,
       reaberta: { header, ordens: [], fechadaEm: '2026-11-18T20:00:00.000Z', tecnicos, baixadaEm: '2026-11-18T21:00:00.000Z' },
       tecnicosDaReaberta: ['t1'],
-      edicao: { id: '1', osNumber: '11', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {} },
+      edicao: { id: '1', osNumber: '11', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {}, formulario: {} },
       rascunhoCabecalho: { dia: '2026-11-20', dupla: true, header },
     };
     expect(saveData(store, data)).toBe(true);
@@ -86,14 +86,14 @@ describe('armazenamento', () => {
     expect(loaded.draft).toBeNull();
     // Rascunho sem número e sem código (só tipo e respostas): campos vazios, a tela da OS abre e salva normalmente.
     const semTexto = loadData(memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), draft: { serviceType: 'COMERCIAL', answers: {} } }) }));
-    expect(semTexto.draft).toEqual({ osNumber: '', serviceType: 'COMERCIAL', serviceCode: '', answers: {} });
+    expect(semTexto.draft).toEqual({ osNumber: '', serviceType: 'COMERCIAL', serviceCode: '', answers: {}, formulario: {} });
   });
 
   it('campo que não é do formato atual sai e o dado é gravado no formato atual já ao abrir', () => {
     const os = { id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: {}, infoSobrando: 'velho' };
     const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ version: 3, header: null, ordens: [os], draft: null, sobra: 1, lastHeader: null }) });
     const loaded = loadData(store);
-    expect(loaded.ordens[0]).toEqual({ id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: {} });
+    expect(loaded.ordens[0]).toEqual({ id: 'o', osNumber: '7', serviceType: 'OCORRENCIA', serviceCode: '508', registradaEm: 'x', answers: {}, formulario: {} }); // sem formulário (OS de antes dele): vazio
     expect(JSON.parse(store.items.get(STORAGE_KEY)!)).toEqual(loaded);
     // Já no formato atual: abrir de novo não regrava.
     let gravacoes = 0;

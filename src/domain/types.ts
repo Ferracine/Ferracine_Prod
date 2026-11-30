@@ -18,6 +18,8 @@ export interface Question {
   type: QuestionType;
   placeholder?: string;
   input?: InputKind;
+  /** Botão que preenche com a UTM do GPS (também dá para digitar). */
+  gps?: true;
   /** Não pode ser pulada. */
   required?: boolean;
   /** Pergunta de segurança dos DITAIS: destacada em "Ver respostas". */
@@ -59,6 +61,8 @@ export interface OrdemServico {
   serviceType: ServiceType;
   serviceCode: string;
   answers: Record<string, Answer>;
+  /** Formulário de fechamento (formulario.ts): o preenchido, por id do campo; não vai para o PDF. */
+  formulario: Record<string, string>;
   /** ISO 8601 do momento em que a OS foi concluída. */
   registradaEm: string;
 }
@@ -72,6 +76,7 @@ export interface OSDraft {
   serviceType: ServiceType | null;
   serviceCode: string;
   answers: Record<string, Answer>;
+  formulario: Record<string, string>;
 }
 
 /** Lápis em andamento: o que está na tela, ainda não salvo na OS `id`. */

@@ -13,6 +13,7 @@ describe('catálogo', () => {
   it('comercial segue a ordem definida pelo dono do app', () => {
     expect(questionsFor('COMERCIAL').map((q) => q.text)).toEqual([
       'Qual tipo de serviço?',
+      'UTM',
       'Deseja informar o KM inicial?',
       'Deseja informar a hora inicial?',
       'Cliente presente?',
@@ -45,7 +46,7 @@ describe('OS nova (tela da OS)', () => {
   const agora = new Date('2026-11-20T10:00:00Z');
 
   it('OS nova começa em branco: sem tipo, sem número (S/N), sem código e sem respostas', () => {
-    expect(ordem.startDraft()).toEqual({ osNumber: '', serviceType: null, serviceCode: '', answers: {} });
+    expect(ordem.startDraft()).toEqual({ osNumber: '', serviceType: null, serviceCode: '', answers: {}, formulario: {} });
   });
 
   it('salva com número, código e respostas normalizadas; número vazio vira S/N', () => {
@@ -54,7 +55,7 @@ describe('OS nova (tela da OS)', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.os).toMatchObject({ id: 'id-1', osNumber: '555', serviceType: 'COMERCIAL', serviceCode: '709', registradaEm: '2026-11-20T10:00:00.000Z' });
-    expect(Object.keys(r.os.answers)).toHaveLength(15);
+    expect(Object.keys(r.os.answers)).toHaveLength(16);
     expect(r.os.answers.tipo).toEqual({ kind: 'text', value: 'Ligação nova' });
     expect(r.os.answers.kmIni).toEqual({ kind: 'skipped' });
     const sn = ordem.createOS({ ...d, serviceCode: '709', answers: DITAIS_NAO }, 'id-2', agora);
@@ -152,9 +153,9 @@ describe('OS nova (tela da OS)', () => {
 
   it('"X de Y respondidas" conta só as perguntas que aparecem', () => {
     const semNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Não' } });
-    expect(ordem.answerRows(semNovo)).toHaveLength(15 - 2);
+    expect(ordem.answerRows(semNovo)).toHaveLength(16 - 2);
     const comNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Sim' } });
-    expect(ordem.answerRows(comNovo)).toHaveLength(15);
+    expect(ordem.answerRows(comNovo)).toHaveLength(16);
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
@@ -163,6 +164,7 @@ describe('OS nova (tela da OS)', () => {
       serviceType: 'OCORRENCIA',
       serviceCode: '508',
       answers: { tipo: { kind: 'text', value: '  ' }, infoAdicional: { kind: 'text', value: ' \n ' }, ramal: { kind: 'text', value: 'x' } },
+      formulario: {},
     };
     const os = ordem.finalize(d, 'x', new Date());
     expect(os.answers.tipo).toEqual({ kind: 'skipped' });
@@ -178,6 +180,8 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.isUnchanged({ ...d, serviceCode: '508' })).toBe(false);
     expect(ordem.isUnchanged({ ...d, answers: { tipo: { kind: 'text', value: '' } } })).toBe(true); // texto apagado
     expect(ordem.isUnchanged({ ...d, osNumber: '12' })).toBe(false);
+    expect(ordem.isUnchanged({ ...d, formulario: { causa: 'GALHO' } })).toBe(false);
+    expect(ordem.isUnchanged({ ...d, formulario: { causa: ' ' } })).toBe(true);
     expect(ordem.isUnchanged({ ...d, answers: { ramal: { kind: 'choice', choice: 'Sim' } } })).toBe(false);
     expect(ordem.isUnchanged({ ...d, answers: { tipo: { kind: 'text', value: 'Falta' } } })).toBe(false);
     // Número do medidor novo digitado e depois escondido (SIM desmarcado): não conta.
@@ -189,10 +193,10 @@ describe('OS nova (tela da OS)', () => {
     const os = finishedOS('7', 'OCORRENCIA', '503', { ditais: { kind: 'choice', choice: 'Sim' }, infoAdicional: { kind: 'text', value: 'Chuva' } });
     const rows = ordem.answerRows(os);
     // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o medidor novo está escondido.
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(14);
     expect(rows[0]).toEqual({ question: 'Qual tipo de serviço?', display: 'Não informado', skipped: true, isDitais: false });
-    expect(rows[9]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
-    expect(rows[12]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
+    expect(rows[10]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
+    expect(rows[13]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
   });
 
 });
@@ -202,7 +206,7 @@ describe('edição completa de OS (lápis)', () => {
 
   it('altera número, código e respostas mantendo id e horário de registro', () => {
     const os = base();
-    const r = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: ' 101 ', serviceCode: ' 509 ', answers: { ...os.answers, tipo: { kind: 'text', value: 'Religação' }, kmIni: { kind: 'text', value: '45210' } } });
+    const r = ordem.applyEdit(os, { ...os, osNumber: ' 101 ', serviceCode: ' 509 ', answers: { ...os.answers, tipo: { kind: 'text', value: 'Religação' }, kmIni: { kind: 'text', value: '45210' } } });
     if (!r.ok) throw new Error(r.error);
     expect(r.os).toMatchObject({ id: 'id-9', osNumber: '101', serviceCode: '509', registradaEm: os.registradaEm });
     expect(r.os.answers.tipo).toEqual({ kind: 'text', value: 'Religação' });
@@ -217,15 +221,15 @@ describe('edição completa de OS (lápis)', () => {
 
   it('número vazio vira S/N', () => {
     const os = base();
-    const r = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '  ', serviceCode: '508', answers: os.answers });
+    const r = ordem.applyEdit(os, { ...os, osNumber: '  ', serviceCode: '508', answers: os.answers });
     if (!r.ok) throw new Error(r.error);
     expect(r.os.osNumber).toBe('');
   });
 
   it('aplica as regras: código obrigatório e DITAIS obrigatória', () => {
     const os = base();
-    expect(ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '1', serviceCode: ' ', answers: os.answers }).ok).toBe(false);
-    const semDitais = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '1', serviceCode: '508', answers: { ...os.answers, ditais: { kind: 'skipped' } } });
+    expect(ordem.applyEdit(os, { ...os, osNumber: '1', serviceCode: ' ', answers: os.answers }).ok).toBe(false);
+    const semDitais = ordem.applyEdit(os, { ...os, osNumber: '1', serviceCode: '508', answers: { ...os.answers, ditais: { kind: 'skipped' } } });
     expect(semDitais).toMatchObject({ ok: false, field: 'ditais' });
   });
 });

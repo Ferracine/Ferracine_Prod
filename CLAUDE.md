@@ -59,6 +59,15 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     POP 006 (nenhum código nos dois). Os PDFs de origem não ficam no projeto (documentos da Energisa;
     `/*.pdf` no .gitignore evita publicar um novo por engano). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
     só troca texto vazio ou o que o código anterior preencheu; código fora da tabela continua valendo (o código do serviço é livre).
+  - `formulario.ts`: formulário de fechamento por tipo (modelos do dono, 30/11/2026), na tela abaixo das perguntas
+    (`ui/formulario.ts`) com Copiar (`copiar.ts`) e Limpar; **não vai para o PDF**. Campos `auto` e as opções de
+    EQUIPAMENTO vêm da OS (só leitura; `atualizar()` a cada alteração acima); o preenchido fica em
+    `OSDraft.formulario`/`OrdemServico.formulario`, por id. `finalize` guarda só o do tipo da OS.
+  - `utm.ts` + `src/localizacao.ts`: botão "Pegar UTM pelo GPS" da pergunta `utm` (`gps: true`), no formato dos outros
+    apps ("20L 400962 9031435"); `watchPosition` sem internet, até 15 m de precisão ou 45 s (acima de 100 m recusa);
+    "Salvar" espera a busca. No APK a MainActivity pede a permissão no primeiro toque, pelo `WebChromeClient`, e só
+    aceita a precisa (FINE; a aproximada do Android 12+ erra até 2 km). Localização desligada ou permissão negada: o app
+    abre a tela do Android que resolve (`isLocationEnabled`/`openSettings` da ponte).
   - `ordem.ts`: regras da OS como funções puras. `startDraft` (OS nova, `serviceType` null até escolher Comercial/Ocorrência), `createOS` ("Salvar OS") e `applyEdit`
     (lápis) passam pelas mesmas regras (tipo, código, DITAIS). `finalize` normaliza respostas vazias
     (e escondidas) para `skipped`. `isUnchanged` decide se Cancelar confirma.
@@ -140,7 +149,9 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   e as regras usam só elas. Todo botão tem a face do sistema; o principal (`.btn-primary`) é o "botão padrão".
   Escuros: High Contrast Black (98), Royale Noir (XP: só moldura/barras escuras, janelas claras) e o escuro do 10. No XP
   e no 10 o destaque (`--accent*`) é um azul do próprio sistema, não verde; no 10 só `.btn-primary` tem a cor de
-  destaque (o `btn('accent')` é botão comum, como no 98/XP). Ganchos além dos de baixo: `.painel`
+  destaque (o `btn('accent')` é botão comum, como no 98/XP). O XP claro segue o visual do `s_Craft_Panel` (valores do
+  classic-stylesheets, MIT; o CSS dele não é usado). Ganchos além dos de baixo: `.grupo`/`.grupo-titulo` (cartões do
+  painel), `.cabecalho-tela` (topo da tela da OS), `.balao`/`.balao-<tipo>` (avisos rápidos), `.rodape-app`, `.painel`
   (item de lista/bloco), `.faixa-cabecalho`, `.janela-rodape`, `.selo-status`, `.aviso` (aviso de atualização) e
   `.sobre-app` (texto direto sobre o fundo do app, cor `--sobre-app`). Família de botão: `btn()` põe
   `btn-moldura` nos tons com moldura (todos menos `ghost` e `fechar`); os temas desenham a face em `.btn-moldura`,
@@ -177,7 +188,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - `android/`: Kotlin mínimo (AGP 8.7.3, Kotlin 2.0.21, Gradle 8.9, minSdk 24, target 35). `MainActivity` serve
   `assets/www` (cópia do `dist/` feita pelo `scripts/apk.mjs`, sem service worker) via `WebViewAssetLoader` em
   `https://appassets.androidplatform.net/www/`; internet só para a atualização (INTERNET e
-  REQUEST_INSTALL_PACKAGES). Borda a borda em todas as versões
+  REQUEST_INSTALL_PACKAGES; localização só para o botão da UTM). Borda a borda em todas as versões
   (o Android 15 obriga): o espaço das barras e do teclado é padding de um `FrameLayout` em volta da WebView (a
   WebView ignora o próprio padding e o app ficava sob as barras). O `index.html` não usa `viewport-fit=cover`. `FerracineBridge` salva em Downloads
   (MediaStore no Android 10+; permissão de armazenamento no 7–9), abre e compartilha via FileProvider; só PDF (`TIPOS`/`extOf` recusam outro tipo).

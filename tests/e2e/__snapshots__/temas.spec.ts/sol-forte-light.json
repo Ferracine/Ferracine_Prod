@@ -387,6 +387,38 @@
    "fontWeight": "800",
    "outlineStyle": "none",
    "textShadow": "none"
+  },
+  "caixaMarcada": {
+   "color": "rgb(0, 0, 0)",
+   "backgroundColor": "rgb(0, 68, 170)",
+   "backgroundImage": "none",
+   "borderTopColor": "rgb(0, 68, 170)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "rgb(0, 68, 170)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "6.4px",
+   "boxShadow": "none",
+   "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
+  },
+  "caixaLivre": {
+   "color": "rgb(0, 0, 0)",
+   "backgroundColor": "rgb(255, 255, 255)",
+   "backgroundImage": "none",
+   "borderTopColor": "color(srgb 0 0 0 / 0.4)",
+   "borderTopWidth": "2px",
+   "borderTopStyle": "solid",
+   "borderBottomColor": "color(srgb 0 0 0 / 0.4)",
+   "borderBottomWidth": "2px",
+   "borderTopLeftRadius": "6.4px",
+   "boxShadow": "none",
+   "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
+   "fontWeight": "400",
+   "outlineStyle": "none",
+   "textShadow": "none"
   }
  }
 }

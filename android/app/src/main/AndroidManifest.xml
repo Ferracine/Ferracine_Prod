@@ -7,6 +7,11 @@
     <!-- Abrir o instalador do Android com o APK baixado (o usuário libera uma vez para este app). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Botão "Pegar UTM pelo GPS" (pedida no primeiro toque); a posição fica no aparelho. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
     <!-- Só Android 7 a 9: salvar o PDF na pasta Downloads. Do Android 10 em diante não precisa. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"

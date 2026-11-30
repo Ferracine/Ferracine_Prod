@@ -28,6 +28,16 @@ na auditoria anterior).
 - Manter sem conversão: OS preenchida na 1.4.21 com uma dessas 8 descrições e depois trocada de código pelo lápis fica
   com o texto antigo (o app o trata como escrito pelo eletricista).
 
+## Formulário de fechamento e tema XP (30/11/2026)
+- [x] `src/styles.css` (tema XP) — `--xp-barra` (apelido de `--titulo`), `--xp-link` claro sem uso, `.faixa-cabecalho` com
+  cor repetida, XP na regra comum do `body` (sempre sobrescrita) — consolidados; todas as `--xp-*` têm uso.
+- [x] `src/ui/os-screen.ts` — `inputAttrs` — movido para `dom.ts` (usado também pelo formulário).
+- [x] `src/domain/ordem.ts` — espaços repetidos escritos à mão — `umaLinha` (format.ts).
+
+## UTM pelo GPS (30/11/2026)
+- [x] `src/ui/os-screen.ts` — preencher resposta e campo por código escrito duas vezes — `preencher`.
+- Nenhum export órfão, `console.log`, `TODO` ou `FIXME` em `src/` e nos `.kt`.
+
 ## Lote 4 (Revisão Manual)
 - Nenhum item novo. Observação do lote anterior: confirmado pelo Bruno em 30/11/2026 que ninguém usou a PWA com dados reais.
 
