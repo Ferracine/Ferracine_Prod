@@ -4,7 +4,7 @@ import type { Answer, InputKind, OSDraft, ServiceType } from './types';
 
 /**
  * Formulário de fechamento da OS (modelos do dono, 30/11/2026): fica abaixo das perguntas, é copiado como texto e não
- * vai para o PDF. O que a OS já tem (número, medidor, dispositivo, UTM, informações adicionais) vem sozinho; o resto é
+ * vai para o PDF. O que a OS já tem (número, medidor, dispositivo, UTM, horário final, informações adicionais) vem sozinho; o resto é
  * preenchido à mão e guardado em `OSDraft.formulario`, por id do campo (ids estáveis).
  */
 
@@ -26,17 +26,16 @@ export type CampoFormulario =
   | (Base & { tipo: 'titulo' })
   /** Vem da OS: só leitura. */
   | (Base & { tipo: 'auto'; input?: InputKind; valor: (os: OSDraft) => string })
-  | (Base & { tipo: 'texto'; input?: InputKind })
-  /**
-   * Lista (guarda o id da opção). As que vêm da OS (função) mudam com ela e, sem escolha, vale a última; escolher "—"
-   * deixa em branco.
-   */
-  | (Base & { tipo: 'opcoes'; opcoes: readonly Opcao[] | ((os: OSDraft) => readonly Opcao[]) })
+  /** Digitado; `padrao` = em branco, vale o da OS. */
+  | (Base & { tipo: 'texto'; input?: InputKind; padrao?: (os: OSDraft) => string })
+  /** Lista (guarda o id da opção); `padrao` = o id que vale sem escolha (escolher "—" deixa em branco). */
+  | (Base & { tipo: 'opcoes'; opcoes: readonly Opcao[] | ((os: OSDraft) => readonly Opcao[]); padrao?: (os: OSDraft) => string })
   /** Caixas de marcar: várias, guardadas na ordem das opções ("A, B, N"). */
   | (Base & { tipo: 'multi'; opcoes: readonly string[] });
 
 const ELOS: readonly Opcao[] = ['1H', '2H', '3H', '5H', '6K', '8K', '10K', '12K', '15K', '20K', '25K', '30K', '40K', '50K', '65K', '80K', '100K', 'N/A'].map((id) => ({ id, texto: id }));
-const FASES = ['A', 'B', 'C', 'N'] as const;
+const FASES_CLIENTE = ['A', 'B', 'C'] as const;
+const FASES = [...FASES_CLIENTE, 'N'] as const;
 
 function textoDe(answers: Record<string, Answer>, id: string): string {
   const a = answers[id];
@@ -61,6 +60,8 @@ function equipamentos(os: OSDraft): Opcao[] {
 }
 
 const medida = (id: string, rotulo: string): CampoFormulario => ({ tipo: 'texto', id, rotulo, input: 'decimal' });
+/** Resposta de texto da OS. */
+const resposta = (id: string) => (os: OSDraft) => textoDe(os.answers, id);
 const elo = (id: string, rotulo: string): CampoFormulario => ({ tipo: 'opcoes', id, rotulo, opcoes: ELOS });
 
 const FORMULARIOS: Record<ServiceType, readonly CampoFormulario[]> = {
@@ -78,18 +79,18 @@ const FORMULARIOS: Record<ServiceType, readonly CampoFormulario[]> = {
     medida('vab', 'Vab'),
     medida('vbc', 'Vbc'),
     medida('vac', 'Vac'),
-    { tipo: 'texto', id: 'fasesCliente', rotulo: 'CLIENTE LIGADO NAS FASES' },
+    { tipo: 'multi', id: 'fasesCliente', rotulo: 'CLIENTE LIGADO NAS FASES', opcoes: FASES_CLIENTE },
   ],
   OCORRENCIA: [
     { tipo: 'auto', id: 'oc', rotulo: 'OC', valor: (os) => os.osNumber.trim() },
-    { tipo: 'opcoes', id: 'equipamento', rotulo: 'EQUIPAMENTO', opcoes: equipamentos },
-    { tipo: 'auto', id: 'utmOS', rotulo: 'UTM', valor: (os) => textoDe(os.answers, 'utm') },
+    { tipo: 'opcoes', id: 'equipamento', rotulo: 'EQUIPAMENTO', opcoes: equipamentos, padrao: (os) => equipamentos(os).at(-1)?.id ?? '' },
+    { tipo: 'auto', id: 'utmOS', rotulo: 'UTM', valor: resposta('utm') },
     { tipo: 'texto', id: 'causa', rotulo: 'CAUSA' },
     elo('eloRetirado', 'ELO RETIRADO'),
     elo('eloInstalado', 'ELO INSTALADO'),
     { tipo: 'multi', id: 'fase', rotulo: 'FASE', opcoes: FASES },
-    { tipo: 'texto', id: 'horario', rotulo: 'HORARIO DE FECHAMENTO', input: 'time' },
-    { tipo: 'auto', id: 'obs', rotulo: 'OBS', input: 'longo', valor: (os) => textoDe(os.answers, 'infoAdicional') },
+    { tipo: 'texto', id: 'horario', rotulo: 'HORARIO DE FECHAMENTO', input: 'time', padrao: resposta('horaFin') },
+    { tipo: 'auto', id: 'obs', rotulo: 'OBS', input: 'longo', valor: resposta('infoAdicional') },
   ],
 };
 
@@ -99,10 +100,17 @@ export function camposFormulario(type: ServiceType): readonly CampoFormulario[] 
 
 const SEPARADOR = ', ';
 
-/** Opções marcadas de um campo `multi`, na ordem das opções. */
+/**
+ * Opções marcadas de um campo `multi`, na ordem das opções. Lê também o que foi escrito à mão na 1.4.23 ("ABC", "A e C"):
+ * só as palavras feitas de letras de fase contam.
+ */
 export function marcadas(c: CampoFormulario & { tipo: 'multi' }, valor: string): string[] {
-  const partes = valor.split(SEPARADOR);
-  return c.opcoes.filter((op) => partes.includes(op));
+  const letras = valor
+    .toUpperCase()
+    .split(/[^A-Z]+/)
+    .filter((p) => [...p].every((l) => FASES.some((f) => f === l)))
+    .join('');
+  return c.opcoes.filter((op) => letras.includes(op));
 }
 
 /** Valor do campo `multi` com `op` marcada ou desmarcada. */
@@ -120,11 +128,12 @@ export function valorCampo(c: CampoFormulario, os: OSDraft): string {
   if (c.tipo === 'titulo') return '';
   if (c.tipo === 'auto') return c.valor(os);
   const r = os.formulario[c.id];
-  if (c.tipo !== 'opcoes') return r ?? '';
+  if (c.tipo === 'texto') return r || (c.padrao?.(os) ?? '');
+  if (c.tipo === 'multi') return marcadas(c, r ?? '').join(SEPARADOR);
   const opcoes = opcoesDe(c, os);
   // Sem escolha, ou a escolhida não existe mais (o dispositivo foi apagado da OS): o padrão.
   if (r !== undefined && (r === '' || opcoes.some((o) => o.id === r))) return r;
-  return (typeof c.opcoes === 'function' && opcoes.at(-1)?.id) || '';
+  return c.padrao?.(os) ?? '';
 }
 
 /** Texto do "Copiar": o modelo linha a linha; o que está em branco fica "RÓTULO:", para o modelo sair inteiro. */
@@ -145,9 +154,13 @@ export function formularioDoTipo(type: ServiceType, r: Record<string, string>): 
   return Object.fromEntries(Object.entries(r).filter(([id]) => doTipo(type, id)));
 }
 
-/** Nada preenchido no formulário do tipo (escolher "—" numa lista que vem da OS conta como preenchido). */
+/** Nada preenchido à mão no formulário do tipo (escolher "—" onde há um padrão conta como preenchido). */
 export function formularioVazio(type: ServiceType, r: Record<string, string>): boolean {
-  return FORMULARIOS[type].every((c) => !r[c.id]?.trim() && !(c.tipo === 'opcoes' && typeof c.opcoes === 'function' && r[c.id] !== undefined));
+  return FORMULARIOS[type].every((c) => {
+    const v = r[c.id];
+    if (c.tipo === 'multi') return !marcadas(c, v ?? '').length;
+    return !v?.trim() && !(c.tipo === 'opcoes' && c.padrao && v !== undefined);
+  });
 }
 
 /** "Limpar": apaga o preenchido do formulário do tipo; o do outro tipo (escondido na tela) fica. */

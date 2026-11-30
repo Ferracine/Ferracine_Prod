@@ -48,20 +48,20 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - `src/domain/` é puro (sem DOM, sem storage) e é onde estão as regras:
   - `catalog.ts`: a lista exata de perguntas de cada tipo, na ordem definida pelo dono. Ids descritivos e
     estáveis (`kmIni`, `ditais`...): OSs salvas guardam respostas por id. `espelho: '<coluna>'` liga a resposta a uma
-    coluna do PDF; sem coluna, vai para INFORMAÇÃO ADICIONAL com o rótulo `short`. O número da OS não é pergunta: fica
+    coluna do PDF; sem coluna, vai para INFORMAÇÃO ADICIONAL com o rótulo `short` (menos as `semInfo`). O número da OS não é pergunta: fica
     em `osNumber` (campo do topo da tela; vazio = S/N).
   - Perguntas condicionais: `showIf(respostas)` no catálogo (ex.: número/leitura do medidor novo da comercial só com
     "Foi instalado novo medidor?" = SIM). `espelho` pode ser função das respostas: na troca, o medidor da UC vai para
     MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
-    `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` = pergunta
-    de controle que não vai para INFORMAÇÃO ADICIONAL. Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
+    `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` =
+    não vai para o PDF (o tipo de serviço e "Foi instalado novo medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
   - `servicos.ts`: banco de códigos por tipo: comerciais da lista "TME SIATE" (vale sobre o POP 006) e ocorrências do
     POP 006 (nenhum código nos dois). Os PDFs de origem não ficam no projeto (documentos da Energisa;
     `/*.pdf` no .gitignore evita publicar um novo por engano). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
     só troca texto vazio ou o que o código anterior preencheu; código fora da tabela continua valendo (o código do serviço é livre).
   - `formulario.ts`: formulário de fechamento por tipo (modelos do dono, 30/11/2026), na tela abaixo das perguntas
-    (`ui/formulario.ts`) com Copiar (`copiar.ts`) e Limpar; **não vai para o PDF**. Campos `auto` e as opções de
-    EQUIPAMENTO vêm da OS (só leitura; `atualizar()` a cada alteração acima); o preenchido fica em
+    (`ui/formulario.ts`) com Copiar (`copiar.ts`) e Limpar; **não vai para o PDF**. Campos `auto` (só leitura), as opções de
+    EQUIPAMENTO e os `padrao` (horário final) vêm da OS até serem mexidos (`atualizar()` a cada alteração acima); o preenchido fica em
     `OSDraft.formulario`/`OrdemServico.formulario`, por id. `finalize` guarda só o do tipo da OS.
   - `utm.ts` + `src/localizacao.ts`: botão "Pegar UTM pelo GPS" da pergunta `utm` (`gps: true`), no formato dos outros
     apps ("20L 400962 9031435"); `watchPosition` sem internet, até 15 m de precisão ou 45 s (acima de 100 m recusa);
@@ -205,9 +205,10 @@ Regras de negócio que não são óbvias no código:
   clique de download também não confirma que salvou. Reabrir e reencerrar zera a marca (o PDF corrigido precisa ser
   baixado de novo).
 - Turno novo vem preenchido com `lastHeader` (exceto data = hoje e líder em branco).
-- DITAIS e demais SIM/NÃO entram sempre em INFORMAÇÃO ADICIONAL ("Rótulo: SIM/NÃO"), menos as perguntas de controle
-  (`semInfo`: "Foi instalado novo medidor?"), porque as colunas de medidor já dizem. "Informações adicionais"
-  (`infoAdicional`, caixa aberta, `semRotulo`) entra sem rótulo.
+- O que vai para o PDF (lista do dono, 30/11/2026): número e código da OS, UTM, KMs, horários, cliente presente, lançou
+  ramal, dispositivo, medidores e leituras, DITAIS e informações adicionais. Sem coluna própria, entra em INFORMAÇÃO
+  ADICIONAL ("Rótulo: resposta"; "Informações adicionais" sem rótulo, `semRotulo`). Não vão (`semInfo`): o tipo de
+  serviço (o código já diz) e "Foi instalado novo medidor?" (as colunas de medidor dizem). O formulário não vai.
 - Testes de PDF procuram texto direto em `doc.output()` (sem compressão, acentos em latin-1); `flat()` emenda
   linhas quebradas da mesma célula.
 

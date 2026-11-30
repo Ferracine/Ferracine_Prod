@@ -36,7 +36,7 @@ houver, só serve para o app se atualizar.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).
    - Abaixo das informações adicionais fica o **formulário de fechamento**, com **Copiar** e **Limpar** (não vai para o
      PDF). Comercial: número, correntes, tensões e fases do cliente. Ocorrência: OC, equipamento (dispositivo manobrado
-     e/ou medidor da OS), UTM, causa, elos, fase, horário e OBS. Número, equipamento, UTM e OBS vêm sozinhos da OS.
+     e/ou medidor da OS), UTM, causa, elos, fase, horário e OBS. Número, equipamento, UTM, horário (o final da OS) e OBS vêm sozinhos da OS.
 3. **Tela da OS**: tipo (Comercial ou Ocorrência), número (opcional: vazio vira "S/N"), código (obrigatório) e todas as perguntas numa página só, a
    mesma do lápis. Responda o que souber e toque em **Salvar OS**. A última pergunta, **Informações adicionais**, é uma caixa aberta
    para relatar o que for necessário; vai direto para a coluna INFORMAÇÃO ADICIONAL. O que é
@@ -67,8 +67,8 @@ foi preenchido. Ao encerrar o turno, a folha inteira é salva na hora; o PDF é 
 Segue a folha de papel [design/ex_pdf.jpeg](design/ex_pdf.jpeg), em A4 paisagem e preto e branco: logo do Grupo
 Energisa, identificação da equipe e tabela de 15 linhas com **ITEM, OS/OCORRÊNCIA, CÓDIGO (do serviço),
 KM INICIAL, HORÁRIO INICIAL, HORÁRIO FINAL, KM FINAL, MEDIDOR INSTALADO, LEITURA, MEDIDOR RETIRADO, LEITURA,
-CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz tudo o que o eletricista respondeu
-e não tem coluna própria (tipo de serviço, lançou ramal, DITAIS, informações adicionais...).
+CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz UTM, lançou ramal,
+dispositivo manobrado, DITAIS e informações adicionais. O tipo de serviço não vai para o PDF (a coluna CÓDIGO já diz).
 No rodapé, produção total e os técnicos cadastrados com o líder marcado. Logo e identificação ficam só na primeira folha. Com
 mais de 15 OSs, cada 15 a mais abrem uma folha que continua a tabela (títulos das colunas repetidos, ITEM seguindo); a
 produção total e os técnicos saem na última. Embaixo de toda folha: data, equipe e "FOLHA 1/2", "FOLHA 2/2"... Nome do arquivo: `Nome1_Nome2_DD-MM-AAAA_N_servicos.pdf` (com a data do turno).

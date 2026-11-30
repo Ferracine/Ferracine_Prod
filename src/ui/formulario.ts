@@ -16,7 +16,7 @@ export interface Formulario {
   el: HTMLElement;
   /** Monta os campos do tipo da OS (ao abrir, trocar de tipo e limpar). */
   desenhar: () => void;
-  /** Mostra de novo o que vem da OS (número, equipamento, OBS) depois de uma alteração acima. */
+  /** Mostra de novo o que vem da OS (número, equipamento, UTM, horário, OBS) depois de uma alteração acima. */
   atualizar: () => void;
 }
 
@@ -35,9 +35,15 @@ export function formularioFechamento(p: FormularioProps): Formulario {
       h('div', { class: meia ? '' : 'col-span-2', 'data-campo': c.id }, h('label', { for: id, class: 'lbl normal-case' }, c.rotulo), controle);
     const aoMudar = (ev: Event) => definir(c.id, (ev.target as HTMLInputElement | HTMLSelectElement).value);
 
+    /** Repõe o valor que vem da OS, menos no campo em uso (apagaria o que está sendo digitado). */
+    const seguirOS = (e: HTMLInputElement | HTMLTextAreaElement) =>
+      vivos.push((agora) => {
+        if (document.activeElement !== e) e.value = valorCampo(c, agora);
+      });
+
     if (c.tipo === 'auto') {
       const entrada = h(c.input === 'longo' ? 'textarea' : 'input', { id, class: 'field', ...inputAttrs(c.input), readonly: true, placeholder: 'Vem da OS', value: valor });
-      vivos.push((agora) => (entrada.value = valorCampo(c, agora)));
+      seguirOS(entrada);
       return bloco(entrada);
     }
     if (c.tipo === 'opcoes') {
@@ -68,7 +74,13 @@ export function formularioFechamento(p: FormularioProps): Formulario {
       );
       return h('div', { class: 'col-span-2', 'data-campo': c.id }, h('p', { id, class: 'lbl normal-case' }, c.rotulo), h('div', { class: 'flex flex-wrap gap-x-5', role: 'group', 'aria-labelledby': id }, caixas));
     }
-    return bloco(h('input', { id, class: 'field', ...inputAttrs(c.input), autocomplete: 'off', value: valor, onInput: aoMudar }), c.input === 'decimal');
+    const entrada = h('input', { id, class: 'field', ...inputAttrs(c.input), autocomplete: 'off', value: valor, onInput: aoMudar });
+    if (c.padrao) {
+      seguirOS(entrada);
+      // Apagado: ao sair do campo, volta o da OS (o que vai no texto copiado).
+      entrada.addEventListener('blur', () => (entrada.value = valorCampo(c, p.os())));
+    }
+    return bloco(entrada, c.input === 'decimal');
   };
 
   const desenhar = () => {
@@ -85,7 +97,7 @@ export function formularioFechamento(p: FormularioProps): Formulario {
     const { serviceType, formulario } = p.os();
     if (!serviceType) return;
     if (formularioVazio(serviceType, formulario)) {
-      showToast('O formulário já está em branco.', 'info');
+      showToast('Nada preenchido à mão para limpar.', 'info');
       return;
     }
     confirmModal('Limpar formulário', 'Apagar o que foi preenchido no formulário? O resto da OS continua como está.', { label: 'Limpar', variant: 'danger' }, () => {

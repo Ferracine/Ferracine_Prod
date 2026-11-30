@@ -46,7 +46,7 @@ function dicaCodigo(type: ServiceType, code: string): string {
   const outro = SERVICE_TYPES.find((t) => t !== type && descricaoServico(t, code));
   return outro
     ? `O código ${limparCodigo(code)} está nos serviços ${BANCO_LABEL[outro]}: confira o tipo.`
-    : 'Código fora da tabela: descreva o tipo de serviço abaixo.';
+    : 'Código fora da tabela: descreva o tipo abaixo (para sair no PDF, use Informações adicionais).';
 }
 
 function choiceButtons(selected: Choice | undefined, onChoice: (c: Choice) => void): HTMLElement {

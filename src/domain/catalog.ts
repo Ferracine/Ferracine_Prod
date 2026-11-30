@@ -3,8 +3,9 @@ import type { Answer, Choice, Question, ServiceType } from './types';
 /**
  * Catálogo de perguntas da Folha de Produção, por tipo de OS, na ordem definida pelo dono do app.
  * Mudanças aqui alteram a tela da OS (nova e edição) e o PDF.
- * `espelho` liga a resposta a uma coluna própria do Espelho de Campo; as demais (inclusive "Qual tipo de serviço?")
- * entram em INFORMAÇÃO ADICIONAL com o rótulo `short`. Os ids são estáveis: OSs salvas guardam as respostas por id.
+ * `espelho` liga a resposta a uma coluna própria do Espelho de Campo; as demais entram em INFORMAÇÃO ADICIONAL com o
+ * rótulo `short`, menos as `semInfo` (o tipo de serviço e "Foi instalado novo medidor?": o código e as colunas já
+ * dizem; lista do dono, 30/11/2026). Os ids são estáveis: OSs salvas guardam as respostas por id.
  */
 
 export const SERVICE_LABEL: Record<ServiceType, string> = {
@@ -43,7 +44,7 @@ const DITAIS: Question = { id: 'ditais', text: 'Houve necessidade de realizar os
 export const TIPO_SERVICO = 'tipo';
 
 const COMERCIAL: readonly Question[] = [
-  { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', short: 'Tipo' },
+  { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', semInfo: true },
   { id: 'utm', text: 'UTM', type: 'text', placeholder: 'Ex: 20L 400962 9031435', short: 'UTM', gps: true },
   KM_INI,
   HORA_INI,

@@ -266,6 +266,16 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await page.locator('#f-eloInstalado').selectOption('N/A');
   await page.locator('[data-campo="fase"]').getByLabel('C', { exact: true }).check();
   await page.locator('[data-campo="fase"]').getByLabel('A', { exact: true }).check();
+  // Horário: o final da OS, até ser mexido.
+  await page.locator('#q-horaFin').fill('14:00');
+  await expect(page.locator('#f-horario')).toHaveValue('14:00');
+  await page.locator('#f-horario').fill('14:30');
+  await page.locator('#q-horaFin').fill('14:10');
+  await expect(page.locator('#f-horario')).toHaveValue('14:30');
+  // Apagado: ao sair do campo volta o da OS.
+  await page.locator('#f-horario').fill('');
+  await page.locator('#f-causa').focus();
+  await expect(page.locator('#f-horario')).toHaveValue('14:10');
   await page.locator('#f-horario').fill('14:30');
   const texto = 'OC: 457\nEQUIPAMENTO: CHAVE 23\nUTM: 20L 1 2\nCAUSA: GALHO NA REDE\nELO RETIRADO: 10K\nELO INSTALADO: N/A\nFASE: A, C\nHORARIO DE FECHAMENTO: 14:30\nOBS: CHUVA FORTE';
   await copia(texto);
@@ -283,10 +293,10 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await page.locator('#btn-limpar-form').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Limpar', exact: true }).click();
   await expect(page.locator('#f-causa')).toHaveValue('');
-  await copia('OC: 457\nEQUIPAMENTO: CHAVE 23 / 333\nUTM: 20L 1 2\nCAUSA:\nELO RETIRADO:\nELO INSTALADO:\nFASE:\nHORARIO DE FECHAMENTO:\nOBS: CHUVA FORTE');
+  await copia('OC: 457\nEQUIPAMENTO: CHAVE 23 / 333\nUTM: 20L 1 2\nCAUSA:\nELO RETIRADO:\nELO INSTALADO:\nFASE:\nHORARIO DE FECHAMENTO: 14:10\nOBS: CHUVA FORTE');
   // Já em branco: só avisa.
   await page.locator('#btn-limpar-form').click();
-  await expect(page.getByRole('status').last()).toContainText('já está em branco');
+  await expect(page.getByRole('status').last()).toContainText('Nada preenchido à mão');
 });
 
 test('UTM: entre o tipo e o KM; o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
@@ -421,11 +431,14 @@ test('formulário de fechamento da comercial; trocar o tipo troca o formulário'
   await expect(page.locator('#f-obs')).toHaveCount(0);
   await page.locator('#f-ia').fill('12,5');
   await page.locator('#f-van').fill('127');
-  await page.locator('#f-fasesCliente').fill('a e n');
+  const fases = page.locator('[data-campo="fasesCliente"]');
+  await expect(fases.getByRole('checkbox')).toHaveCount(3);
+  await fases.getByLabel('C', { exact: true }).check();
+  await fases.getByLabel('A', { exact: true }).check();
   await page.locator('#btn-copiar-form').click();
   await expect(page.getByRole('status').last()).toContainText('Formulário copiado');
   expect((await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r', '')).toBe(
-    'Comercial: 88\nCORRENTE:\nIN:\nIA: 12,5\nIB:\nIC:\nTENSÃO:\nVan: 127\nVbn:\nVcn:\nVab:\nVbc:\nVac:\nCLIENTE LIGADO NAS FASES: A E N',
+    'Comercial: 88\nCORRENTE:\nIN:\nIA: 12,5\nIB:\nIC:\nTENSÃO:\nVan: 127\nVbn:\nVcn:\nVab:\nVbc:\nVac:\nCLIENTE LIGADO NAS FASES: A, C',
   );
   await page.locator('[data-tipo="OCORRENCIA"]').click();
   await expect(page.locator('#f-oc')).toHaveValue('88');

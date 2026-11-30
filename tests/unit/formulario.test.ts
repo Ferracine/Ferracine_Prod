@@ -17,8 +17,8 @@ describe('formulário de fechamento', () => {
   });
 
   it('comercial preenchido', () => {
-    const texto = textoFormulario('COMERCIAL', os('COMERCIAL', { formulario: { in: '0,3', ia: '12,5', van: '127', vac: '220', fasesCliente: 'A e N' } }));
-    for (const l of ['Comercial:', 'IN: 0,3', 'IA: 12,5', 'IB:', 'Van: 127', 'Vac: 220', 'CLIENTE LIGADO NAS FASES: A e N']) expect(texto.split('\n')).toContain(l);
+    const texto = textoFormulario('COMERCIAL', os('COMERCIAL', { formulario: { in: '0,3', ia: '12,5', van: '127', vac: '220', fasesCliente: 'A, C' } }));
+    for (const l of ['Comercial:', 'IN: 0,3', 'IA: 12,5', 'IB:', 'Van: 127', 'Vac: 220', 'CLIENTE LIGADO NAS FASES: A, C']) expect(texto.split('\n')).toContain(l);
   });
 
   it('ocorrência: OC, equipamento, UTM e OBS vêm da OS; o resto é preenchido', () => {
@@ -63,6 +63,27 @@ describe('formulário de fechamento', () => {
     expect(linha('medidor', { ...answers, novoMedidor: { kind: 'choice', choice: 'Sim' } })).toBe('EQUIPAMENTO: 3');
     // O escolhido saiu da OS: volta ao padrão.
     expect(linha('dispositivo', { medidorInstNum: t('3') })).toBe('EQUIPAMENTO: 3');
+  });
+
+  it('fases do cliente: caixas A, B e C; lê o que foi escrito à mão na 1.4.23', () => {
+    const c = campo<'multi'>('COMERCIAL', 'fasesCliente');
+    expect(c.opcoes).toEqual(['A', 'B', 'C']);
+    expect(valorCampo(c, os('COMERCIAL', { formulario: { fasesCliente: 'C, A' } }))).toBe('A, C');
+    for (const [antes, agora] of [['A E N', 'A'], ['ABC', 'A, B, C'], ['A,C', 'A, C'], ['A, B E C', 'A, B, C'], ['fases a b', 'A, B'], ['NENHUMA', ''], ['', '']] as const) {
+      expect(valorCampo(c, os('COMERCIAL', { formulario: { fasesCliente: antes } }))).toBe(agora);
+    }
+    expect(formularioVazio('COMERCIAL', { fasesCliente: 'NENHUMA' })).toBe(true);
+    expect(formularioVazio('COMERCIAL', { fasesCliente: 'A' })).toBe(false);
+  });
+
+  it('horário de fechamento: o horário final da OS; digitado vale o digitado; apagado volta o da OS', () => {
+    const c = campo('OCORRENCIA', 'horario');
+    const vale = (formulario: Record<string, string>) => valorCampo(c, os('OCORRENCIA', { answers: { horaFin: t('22:00') }, formulario }));
+    expect(vale({})).toBe('22:00');
+    expect(vale({ horario: '21:45' })).toBe('21:45');
+    expect(vale({ horario: '' })).toBe('22:00');
+    expect(formularioVazio('OCORRENCIA', { horario: '' })).toBe(true);
+    expect(textoFormulario('OCORRENCIA', os('OCORRENCIA', { answers: { horaFin: t('22:00') } }))).toContain('HORARIO DE FECHAMENTO: 22:00');
   });
 
   it('fases: marcar e desmarcar, sempre na ordem A, B, C, N', () => {

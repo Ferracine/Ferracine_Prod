@@ -1,13 +1,7 @@
-import { jsPDF } from 'jspdf';
 import { describe, expect, it } from 'vitest';
-import { SERVICOS } from '../../src/domain/servicos';
 import type { OrdemServico, ShiftHeader, Tecnico } from '../../src/domain/types';
 import { buildSheetPdf } from '../../src/pdf';
 import { baseHeader, DITAIS_NAO, finishedOS } from './fixtures';
-
-/** A descrição mais larga impressa (não a de mais letras: W e I não ocupam o mesmo espaço). */
-const regua = new jsPDF();
-const MAIOR_DESCRICAO = Object.values(SERVICOS).flatMap((b) => [...b.values()]).reduce((a, b) => (regua.getTextWidth(b) > regua.getTextWidth(a) ? b : a));
 
 const tecnicos: Tecnico[] = [
   { id: 't1', nome: 'TEC. FULANO DE TAL', telefone: '69 90000-0001' },
@@ -42,14 +36,14 @@ function comercial(n: number): OrdemServico {
 }
 
 /**
- * Ocorrência com todas as perguntas respondidas (o pior caso para o espaço da INFORMAÇÃO ADICIONAL): a descrição mais
- * comprida do banco de códigos, dispositivo, medidor novo e um relato, tudo em maiúsculas como o app grava.
+ * Ocorrência com todas as perguntas respondidas (o pior caso para o espaço da INFORMAÇÃO ADICIONAL): UTM, dispositivo,
+ * medidor novo e um relato comprido, tudo em maiúsculas como o app grava.
  */
 function ocorrenciaCompleta(n: number): OrdemServico {
   return finishedOS(`16438545${n}`, 'OCORRENCIA', '508', {
     horaIni: { kind: 'text', value: '08:15' },
     kmIni: { kind: 'text', value: '45210' },
-    tipo: { kind: 'text', value: MAIOR_DESCRICAO },
+    tipo: { kind: 'text', value: 'FE FALTA DE ENERGIA' },
     utm: { kind: 'text', value: '20L 400962 9031435' },
     ditais: { kind: 'choice', choice: 'Sim' },
     kmFin: { kind: 'text', value: '45235' },
@@ -62,7 +56,7 @@ function ocorrenciaCompleta(n: number): OrdemServico {
     novoMedidorNum: { kind: 'text', value: `N62${n}` },
     novoLeitura: { kind: 'text', value: '7788' },
     horaFin: { kind: 'text', value: '09:40' },
-    infoAdicional: { kind: 'text', value: 'ACESSO DIFÍCIL AO POSTE, CHUVA FORTE E CACHORRO SOLTO NO QUINTAL DO CLIENTE' },
+    infoAdicional: { kind: 'text', value: 'ACESSO DIFÍCIL AO POSTE, CHUVA FORTE E CACHORRO SOLTO NO QUINTAL DO CLIENTE, SERVIÇO FEITO COM APOIO DE OUTRA EQUIPE' },
   }, `id-${n}`);
 }
 
@@ -108,11 +102,11 @@ describe('PDF do Espelho de Campo', () => {
       expect(text).toContain(s);
     }
     const emendado = flat(text);
-    for (const s of ['CÓDIGO', 'KM INICIAL', 'HORÁRIO INICIAL', 'HORÁRIO FINAL', 'KM FINAL', 'CLIENTE PRESENTE', 'INFORMAÇÃO ADICIONAL', 'Tipo: Ligação nova', `Tipo: ${MAIOR_DESCRICAO}`, 'Disp.: TRANSFORMADOR E CHAVE FUSÍVEL', 'ACESSO DIFÍCIL AO POSTE']) {
+    for (const s of ['CÓDIGO', 'KM INICIAL', 'HORÁRIO INICIAL', 'HORÁRIO FINAL', 'KM FINAL', 'CLIENTE PRESENTE', 'INFORMAÇÃO ADICIONAL', 'UTM: 20L 400962 9031435', 'Disp.: TRANSFORMADOR E CHAVE FUSÍVEL', 'ACESSO DIFÍCIL AO POSTE']) {
       expect(emendado).toContain(s);
     }
-    // CÓDIGO traz só o código do serviço: a descrição está em INFORMAÇÃO ADICIONAL.
-    expect(text).not.toContain('709 - Ligação nova');
+    // O tipo de serviço não vai para o PDF: o código já diz.
+    for (const s of ['Ligação nova', 'FALTA DE ENERGIA']) expect(emendado).not.toContain(s);
     expect(doc.getNumberOfPages()).toBe(1);
     expect(doc.internal.pageSize.getWidth()).toBeCloseTo(297, 0);
   });
@@ -135,10 +129,10 @@ describe('PDF do Espelho de Campo', () => {
 
   it('nada é cortado: textos longos quebram linha', () => {
     const longo = 'Religação de unidade consumidora com troca de ramal e disjuntor danificado pela chuva';
-    const os = finishedOS('1', 'OCORRENCIA', '508', { tipo: { kind: 'text', value: `${longo} ${longo}` } });
+    const os = finishedOS('1', 'OCORRENCIA', '508', { infoAdicional: { kind: 'text', value: `${longo} ${longo}` } });
     const text = flat(pdfText(buildSheetPdf(header, [os], tecnicos)));
     expect(text).not.toContain('...');
-    expect(text).toContain(`Tipo: ${longo} ${longo}`);
+    expect(text).toContain(`${longo} ${longo}`);
   });
 
   it('mais de 3 técnicos: o rodapé ganha linhas e todos aparecem', () => {

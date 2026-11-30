@@ -34,6 +34,11 @@ na auditoria anterior).
 - [x] `src/ui/os-screen.ts` — `inputAttrs` — movido para `dom.ts` (usado também pelo formulário).
 - [x] `src/domain/ordem.ts` — espaços repetidos escritos à mão — `umaLinha` (format.ts).
 
+## PDF e formulário (30/11/2026, 1.4.24)
+- [x] `tests/unit/pdf.test.ts` — medição da descrição mais larga do banco, sem uso com o tipo fora do PDF — removida.
+- [x] Comentários de `semInfo` e da INFORMAÇÃO ADICIONAL (catalog, types, espelho, CLAUDE.md, README) — atualizados.
+- Manter: `marcadas` lê o texto livre das fases gravado na 1.4.23 ("ABC", "A e C").
+
 ## UTM pelo GPS (30/11/2026)
 - [x] `src/ui/os-screen.ts` — preencher resposta e campo por código escrito duas vezes — `preencher`.
 - Nenhum export órfão, `console.log`, `TODO` ou `FIXME` em `src/` e nos `.kt`.

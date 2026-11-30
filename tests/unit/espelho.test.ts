@@ -11,7 +11,7 @@ describe('linhas do Espelho de Campo', () => {
     }
   });
 
-  it('comercial: código sozinho, KM/horários/medidores/leituras/cliente nas colunas, o resto em INFORMAÇÃO ADICIONAL', () => {
+  it('comercial: código sozinho (o tipo de serviço não vai para o PDF), KM/horários/medidores/leituras/cliente nas colunas, o resto em INFORMAÇÃO ADICIONAL', () => {
     const os = finishedOS('7788', 'COMERCIAL', '709', {
       tipo: { kind: 'text', value: 'Ligação nova' },
       utm: { kind: 'text', value: '20L 400962 9031435' },
@@ -45,7 +45,7 @@ describe('linhas do Espelho de Campo', () => {
         leituraRetirado: '15432',
         clientePresente: 'Sim',
         // Informações adicionais: o relato vai sem rótulo (a coluna já é INFORMAÇÃO ADICIONAL).
-        info: 'Tipo: Ligação nova; UTM: 20L 400962 9031435; Lançou ramal: Não; Disp.: CHAVE FUSÍVEL; Cachorro solto',
+        info: 'UTM: 20L 400962 9031435; Lançou ramal: Não; Disp.: CHAVE FUSÍVEL; Cachorro solto',
       },
     ]);
   });

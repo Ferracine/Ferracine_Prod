@@ -7,7 +7,7 @@ export type QuestionType = 'text' | 'yesno';
 /** Tipo de campo da resposta de texto: teclado sugerido no celular (`numeric`, `time`...) ou caixa aberta (`longo`). */
 export type InputKind = 'text' | 'numeric' | 'decimal' | 'time' | 'longo';
 
-/** Colunas próprias do Espelho de Campo; perguntas sem coluna (inclusive o tipo de serviço) vão para INFORMAÇÃO ADICIONAL. */
+/** Colunas próprias do Espelho de Campo; perguntas sem coluna vão para INFORMAÇÃO ADICIONAL (menos as `semInfo`). */
 export const ESPELHO_COLUMNS = ['kmIni', 'horaIni', 'horaFin', 'kmFin', 'medidorInstalado', 'leituraInstalado', 'medidorRetirado', 'leituraRetirado', 'clientePresente'] as const;
 
 export type EspelhoColumn = (typeof ESPELHO_COLUMNS)[number];
@@ -33,7 +33,7 @@ export interface Question {
    * conta, não é validada e não vai ao PDF. Na tela, fica recuada embaixo da pergunta de que depende.
    */
   showIf?: (answers: Record<string, Answer>) => boolean;
-  /** Pergunta de controle (ex.: "Foi instalado novo medidor?"): a resposta não vai para INFORMAÇÃO ADICIONAL. */
+  /** Não vai para o PDF: outra coluna já diz (tipo de serviço: o código; "Foi instalado novo medidor?": os medidores). */
   semInfo?: boolean;
   /** Vai para INFORMAÇÃO ADICIONAL sem "Rótulo: " na frente (ex.: a caixa "Informações adicionais": a coluna já diz). */
   semRotulo?: boolean;

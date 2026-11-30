@@ -112,7 +112,7 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.faltaObrigatoria(antiga)).toBe(true);
     expect(ordem.faltaObrigatoria(finishedOS('2', 'COMERCIAL', '28', { ...DITAIS_NAO }))).toBe(false);
     expect(ordem.answerRows(antiga).find((r) => r.isDitais)).toMatchObject({ skipped: true, display: 'Falta responder (obrigatória): use Editar' });
-    expect(espelhoRows([antiga])[0]?.info).toBe('Tipo: RELIGA');
+    expect(espelhoRows([antiga])[0]?.info).toBe('');
     expect(ordem.applyEdit(antiga, antiga)).toMatchObject({ ok: false, field: 'ditais' });
   });
 
