@@ -12,7 +12,6 @@ function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { it
     items,
     getItem: (k: string) => items.get(k) ?? null,
     setItem: (k: string, v: string) => void items.set(k, v),
-    removeItem: (k: string) => void items.delete(k),
   };
 }
 
@@ -52,7 +51,6 @@ describe('armazenamento', () => {
     const broken: KeyValueStore = {
       getItem() { throw new Error('SecurityError'); },
       setItem() { throw new Error('QuotaExceededError'); },
-      removeItem() { throw new Error('SecurityError'); },
     };
     expect(loadData(broken)).toEqual(emptyData());
     expect(saveData(broken, emptyData())).toBe(false);
@@ -72,6 +70,8 @@ describe('armazenamento', () => {
       tecnicos,
       reaberta: { header, ordens: [], fechadaEm: '2026-11-18T20:00:00.000Z', tecnicos, baixadaEm: '2026-11-18T21:00:00.000Z' },
       tecnicosDaReaberta: ['t1'],
+      edicao: { id: '1', osNumber: '11', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {} },
+      rascunhoCabecalho: { dia: '2026-11-20', dupla: true, header },
     };
     expect(saveData(store, data)).toBe(true);
     expect(store.items.get(STORAGE_KEY)).toContain('"version":3');
@@ -124,7 +124,9 @@ describe('armazenamento', () => {
       ...emptyData(),
       header,
       ordens: [os],
-      draft: { ...startDraft('OCORRENCIA'), serviceCode: '508' },
+      draft: { ...startDraft(), serviceCode: '508' }, // aberta e ainda sem o tipo escolhido
+      edicao: { id: 'id-1', ...startDraft(), serviceType: 'COMERCIAL' },
+      rascunhoCabecalho: { dia: '2026-11-20', dupla: false, header },
       sheets: [{ header, ordens: [os], fechadaEm: '2026-11-19T20:00:00.000Z', tecnicos: [{ id: 't', nome: 'TEC', telefone: '1' }], baixadaEm: '' }],
       lastHeader: header,
       eletricistas: [{ id: 'e', nome: 'ANA', matricula: '1' }],
@@ -171,13 +173,52 @@ describe('armazenamento', () => {
     expect(espelhoMaisNovo(2, { seq: 3, json: '{}' })).toBe(true); // o último passo só está no espelho
   });
 
+  it('abertura: o espelho mais novo é adotado antes de qualquer gravação (senão a regravação da abertura o perderia)', () => {
+    const comOS: AppData = { ...emptyData(), header, ordens: [finishedOS('9', 'COMERCIAL', '28')] };
+    // localStorage em formato anterior (será regravado ao abrir) e uma gravação atrás do espelho.
+    const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), sobra: 1 }), [SEQ_KEY]: '4' });
+    expect(loadData(store, { seq: 5, json: JSON.stringify(comOS) })).toEqual(comOS);
+    expect(JSON.parse(store.items.get(STORAGE_KEY)!)).toEqual(comOS);
+    expect(Number(store.items.get(SEQ_KEY))).toBe(6); // continua a contagem do espelho
+    // Espelho igual ou mais velho: vale o localStorage.
+    expect(loadData(store, { seq: 6, json: JSON.stringify(emptyData()) })).toEqual(comOS);
+    // localStorage sumiu ou está ilegível: vale o espelho, com qualquer número.
+    for (const raw of [undefined, '{quebrado']) {
+      const s = memoryStore({ [SEQ_KEY]: '9', ...(raw ? { [STORAGE_KEY]: raw } : {}) });
+      expect(loadData(s, { seq: 5, json: JSON.stringify(comOS) })).toEqual(comOS);
+      expect(Number(s.items.get(SEQ_KEY))).toBe(10);
+    }
+    // localStorage fora do ar: vale o espelho, e a contagem segue dele (não volta a 1, que perderia na próxima abertura).
+    const fora: KeyValueStore = {
+      getItem() { throw new Error('SecurityError'); },
+      setItem() { throw new Error('QuotaExceededError'); },
+    };
+    expect(loadData(fora, { seq: 500, json: JSON.stringify(comOS) })).toEqual(comOS);
+    expect(lerSeq(fora)).toBe(501);
+    // Espelho ilegível não derruba nada.
+    expect(loadData(store, { seq: 99, json: '{quebrado' })).toEqual(comOS);
+  });
+
+  it('encerrar guarda a folha inteira no aparelho na hora (o PDF sai depois, só com o que ficou gravado)', () => {
+    const tecnicos = [{ id: 't1', nome: 'TEC. ANA', telefone: '1' }];
+    const os = finishedOS('1', 'OCORRENCIA', '508', { tipo: { kind: 'text', value: 'FE FALTA DE ENERGIA' } });
+    const d: AppData = { ...emptyData(), header, ordens: [os], tecnicos, rascunhoCabecalho: { dia: 'x', dupla: false, header } };
+    encerrarDados(d, '2026-11-20T18:00:00.000Z');
+    const store = memoryStore();
+    expect(saveData(store, d)).toBe(true);
+    const reaberto = loadData(store);
+    expect(reaberto.sheets).toEqual([{ header, ordens: [os], fechadaEm: '2026-11-20T18:00:00.000Z', tecnicos, baixadaEm: '' }]);
+    expect(reaberto).toMatchObject({ header: null, ordens: [], draft: null, edicao: null, rascunhoCabecalho: null });
+  });
+
   it('cancelar turno: descarta cabeçalho, OSs e rascunho sem criar folha; a folha reaberta volta ao histórico no lugar dela', () => {
     const os = finishedOS('1', 'COMERCIAL', '28');
     const nova = { header, ordens: [os], fechadaEm: '2026-11-21T18:00:00.000Z', tecnicos: [], baixadaEm: '' };
     const velha = { ...nova, fechadaEm: '2026-11-19T18:00:00.000Z' };
     const meio = { ...nova, fechadaEm: '2026-11-20T18:00:00.000Z', baixadaEm: '2026-11-20T19:00:00.000Z' };
-    const d: AppData = { ...emptyData(), header, ordens: [os], draft: startDraft('COMERCIAL'), sheets: [nova, meio, velha] };
+    const d: AppData = { ...emptyData(), header, ordens: [os], draft: startDraft(), edicao: { id: 'x', ...startDraft() }, rascunhoCabecalho: { dia: 'x', dupla: false, header }, sheets: [nova, meio, velha] };
     cancelarDados(d);
+    expect(d).toMatchObject({ edicao: null, rascunhoCabecalho: null });
     expect(d).toMatchObject({ header: null, ordens: [], draft: null, sheets: [nova, meio, velha], reaberta: null });
     // "Editar" tira a do meio do histórico e a guarda; mesmo depois de fechar e abrir o app, cancelar a correção a
     // devolve como estava (com a marca de baixada), no lugar dela.

@@ -81,8 +81,7 @@ for (const estilo of ESTILOS) {
         card: '#screen-dashboard .card',
         osItem: '[data-testid="os-item"]',
         seloComercial: '[data-testid="os-item"] span[class*="text-brand-fg"]',
-        novaComercial: '#btn-new-comercial',
-        novaOcorrencia: '#btn-new-ocorrencia',
+        novoServico: '#btn-new-servico',
         ordem: '#btn-ordem-os',
         encerrar: '#btn-finish',
         cancelar: '#btn-cancel-turno',
@@ -99,7 +98,8 @@ for (const estilo of ESTILOS) {
         rodape: '.janela-rodape',
       });
       await page.locator('.btn-fechar').click();
-      await page.locator('#btn-new-ocorrencia').click();
+      await page.locator('#btn-new-servico').click();
+      await page.locator('[data-tipo="OCORRENCIA"]').click();
       await page.locator('[data-question="clientePresente"] [data-choice="Sim"]').click();
       r.os = await estilos(page, {
         campo: '#os-code',

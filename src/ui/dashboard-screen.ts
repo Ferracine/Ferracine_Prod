@@ -3,15 +3,15 @@ import { SERVICE_LABEL } from '../domain/catalog';
 import { formatDateBR, formatHorario, orDash, osLabel, plural } from '../domain/format';
 import type { OrdemServico, ServiceType, ShiftHeader } from '../domain/types';
 import { answerRows, faltaObrigatoria } from '../domain/ordem';
-import { btn, type BtnTom, gradeBotoes, h, icon } from './dom';
+import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from './dom';
 
 export interface DashboardProps {
   header: ShiftHeader;
   ordens: readonly OrdemServico[];
-  /** "+" Comercial / "+" Ocorrência: abre a tela da OS em branco com as perguntas do tipo. */
-  onNewOS: (type: ServiceType) => void;
+  /** "Novo serviço": abre a tela da OS em branco; Comercial ou Ocorrência é escolhido lá dentro. */
+  onNewOS: () => void;
   onView: (os: OrdemServico) => void;
-  /** Lápis: edição completa da OS (número, código e qualquer resposta). */
+  /** Lápis: edição completa da OS (tipo, número, código e qualquer resposta). */
   onEdit: (os: OrdemServico) => void;
   onDelete: (os: OrdemServico) => void;
   onEditHeader: () => void;
@@ -23,24 +23,13 @@ export interface DashboardProps {
   onInverterOrdem: () => void;
 }
 
-/** Cores do selo de tipo (lista e tela da OS): Comercial = cor principal do tema, Ocorrência = cor de destaque. */
-export const TYPE_BADGE: Record<ServiceType, string> = {
+/** Cores do selo de tipo: Comercial = cor principal do tema, Ocorrência = cor de destaque. */
+const TYPE_BADGE: Record<ServiceType, string> = {
   COMERCIAL: 'bg-brand/15 text-brand-fg',
   OCORRENCIA: 'bg-accent/15 text-accent-fg',
 };
 
 const BADGE = 'text-[11px] font-bold px-2 py-0.5 rounded-md';
-
-/** Nova OS: botão do tema; Comercial = ação principal (o "botão padrão" nos temas Windows), Ocorrência = destaque. */
-const NOVA_OS: Record<ServiceType, { tom: BtnTom; rotulo: string }> = {
-  COMERCIAL: { tom: 'primary', rotulo: 'Nova Comercial' },
-  OCORRENCIA: { tom: 'accent', rotulo: 'Nova Ocorrência' },
-};
-
-function botaoNovaOS(type: ServiceType, onClick: () => void): HTMLElement {
-  const { tom, rotulo } = NOVA_OS[type];
-  return h('button', { type: 'button', id: `btn-new-${type.toLowerCase()}`, class: btn(tom), onClick }, icon(Plus, 'w-5 h-5'), rotulo);
-}
 
 function osRow(os: OrdemServico, index: number, p: DashboardProps): HTMLElement {
   const rows = answerRows(os);
@@ -88,7 +77,7 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
           'div',
           { class: 'text-center py-8 px-4 bg-fg/[0.03] rounded-xl border border-dashed border-fg/15' },
           h('p', { class: 'text-sm font-semibold text-muted' }, 'Nenhuma Ordem de Serviço registrada ainda.'),
-          h('p', { class: 'text-xs text-subtle mt-1' }, 'Toque em Nova Comercial ou Nova Ocorrência para registrar a primeira OS do turno.'),
+          h('p', { class: 'text-xs text-subtle mt-1' }, 'Toque em Novo serviço para registrar a primeira OS do turno.'),
         )
       : h('ul', { class: 'space-y-3', 'data-testid': 'os-list' }, ordenar(ordens.map((os, i) => osRow(os, i, p)), p.decrescente));
 
@@ -133,12 +122,7 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
         ),
       ),
     ),
-    // Nova OS: um botão por tipo; cada um abre a tela da OS em branco com as perguntas daquele tipo.
-    // Um embaixo do outro, na largura toda: "Nova Ocorrência" quebrava em duas linhas lado a lado no celular.
-    (() => {
-      const botoes = (['COMERCIAL', 'OCORRENCIA'] as const).map((type) => botaoNovaOS(type, () => p.onNewOS(type)));
-      return gradeBotoes(botoes, new Set(botoes));
-    })(),
+    h('button', { type: 'button', id: 'btn-new-servico', class: `w-full ${BTN_PRIMARY_LG}`, onClick: p.onNewOS }, icon(Plus, 'w-5 h-5'), 'Novo serviço'),
     h(
       'div',
       { class: 'card p-6 space-y-4' },

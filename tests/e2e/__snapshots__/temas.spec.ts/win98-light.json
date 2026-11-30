@@ -112,7 +112,7 @@
    "outlineStyle": "none",
    "textShadow": "none"
   },
-  "novaComercial": {
+  "novoServico": {
    "color": "rgb(0, 0, 0)",
    "backgroundColor": "rgb(192, 192, 192)",
    "backgroundImage": "none",
@@ -124,23 +124,7 @@
    "borderTopLeftRadius": "0px",
    "boxShadow": "rgb(0, 0, 0) -2px -2px 0px 0px inset, rgb(0, 0, 0) 1px 1px 0px 0px inset, rgb(255, 255, 255) 2px 2px 0px 0px inset, rgb(128, 128, 128) -3px -3px 0px 0px inset, rgb(223, 223, 223) 3px 3px 0px 0px inset",
    "fontFamily": "WIN95FA, \"MS Sans Serif\", Arial, ui-sans-serif, sans-serif",
-   "fontWeight": "700",
-   "outlineStyle": "none",
-   "textShadow": "none"
-  },
-  "novaOcorrencia": {
-   "color": "rgb(0, 0, 0)",
-   "backgroundColor": "rgb(192, 192, 192)",
-   "backgroundImage": "none",
-   "borderTopColor": "rgb(0, 0, 0)",
-   "borderTopWidth": "0px",
-   "borderTopStyle": "none",
-   "borderBottomColor": "rgb(0, 0, 0)",
-   "borderBottomWidth": "0px",
-   "borderTopLeftRadius": "0px",
-   "boxShadow": "rgb(0, 0, 0) -1px -1px 0px 0px inset, rgb(255, 255, 255) 1px 1px 0px 0px inset, rgb(128, 128, 128) -2px -2px 0px 0px inset, rgb(223, 223, 223) 2px 2px 0px 0px inset",
-   "fontFamily": "WIN95FA, \"MS Sans Serif\", Arial, ui-sans-serif, sans-serif",
-   "fontWeight": "700",
+   "fontWeight": "800",
    "outlineStyle": "none",
    "textShadow": "none"
   },

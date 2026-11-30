@@ -16,3 +16,6 @@ android/local.properties
 android/app/src/main/assets/www/
 release/
 *.jks
+
+# Documentos de referência que ficam só na máquina (ex.: POP da Energisa, documento controlado): não publicar
+/*.pdf

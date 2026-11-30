@@ -29,7 +29,14 @@ function abrir(): Promise<IDBDatabase | null> {
       if (typeof indexedDB === 'undefined') return resolve(null);
       const req = indexedDB.open(BANCO, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(LOJA);
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        // O navegador pode fechar o banco por conta própria (pouco espaço): a próxima gravação abre de novo.
+        req.result.onclose = () => {
+          banco = null;
+          gravando = false;
+        };
+        resolve(req.result);
+      };
       req.onerror = () => resolve(null);
       req.onblocked = () => resolve(null);
     } catch {
@@ -39,21 +46,43 @@ function abrir(): Promise<IDBDatabase | null> {
   return banco;
 }
 
-/** Grava sem bloquear o app; falha calada (o localStorage continua valendo). */
+/** A gravação mais nova ainda não enviada ao banco, e se há uma em andamento. */
+let pendente: Gravacao | null = null;
+let gravando = false;
+
+/**
+ * Grava sem bloquear o app; falha calada (o localStorage continua valendo). Uma transação por vez: o que chega durante
+ * a gravação espera, e só o estado mais novo é gravado (digitar depressa não forma fila de estados já superados).
+ */
 export function gravarEspelho(g: Gravacao): void {
+  pendente = g;
+  if (gravando) return;
+  gravando = true;
   void abrir().then((db) => {
-    if (!db) return;
+    const proxima = pendente;
+    pendente = null;
+    const fim = () => {
+      gravando = false;
+      if (pendente) gravarEspelho(pendente);
+    };
+    if (!db || !proxima) return fim();
     try {
       const tx = db.transaction(LOJA, 'readwrite', { durability: 'strict' });
-      tx.objectStore(LOJA).put(g, CHAVE);
+      tx.oncomplete = fim;
+      tx.onabort = fim; // ex.: cota cheia
+      tx.objectStore(LOJA).put(proxima, CHAVE);
     } catch {
-      // cota cheia, banco fechado: o localStorage continua valendo
+      banco = null; // banco fechado: o localStorage continua valendo e a próxima gravação abre de novo
+      fim();
     }
   });
 }
 
+/** Quanto a abertura do app espera pelo espelho: um IndexedDB travado não pode impedir o app de abrir. */
+const ESPERA_MS = 4000;
+
 export function lerEspelho(): Promise<Gravacao | null> {
-  return abrir().then(
+  const leitura = abrir().then(
     (db) =>
       new Promise<Gravacao | null>((resolve) => {
         if (!db) return resolve(null);
@@ -69,4 +98,5 @@ export function lerEspelho(): Promise<Gravacao | null> {
         }
       }),
   );
+  return Promise.race([leitura, new Promise<null>((resolve) => setTimeout(() => resolve(null), ESPERA_MS))]);
 }

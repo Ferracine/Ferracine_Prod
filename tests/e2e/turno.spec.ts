@@ -48,13 +48,19 @@ async function iniciarTurno(page: Page) {
 const salvar = (page: Page) => page.locator('#btn-os-save').click();
 const marcar = (page: Page, pergunta: string, escolha: 'Sim' | 'Não') => page.locator(`[data-question="${pergunta}"] [data-choice="${escolha}"]`).click();
 
+/** "Novo serviço" → escolhe Comercial ou Ocorrência dentro da tela da OS. */
+async function abrirNovo(page: Page, tipo: 'comercial' | 'ocorrencia') {
+  await page.locator('#btn-new-servico').click();
+  await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
+  await page.locator(`[data-tipo="${tipo.toUpperCase()}"]`).click();
+}
+
 /**
- * "+" Comercial ou "+" Ocorrência → tela da OS em branco; preenche código, número e a DITAIS (obrigatória nos dois
+ * Tela da OS em branco; preenche código, número e a DITAIS (obrigatória nos dois
  * tipos; `null` deixa em branco, para testar a falta).
  */
 async function novaOS(page: Page, tipo: 'comercial' | 'ocorrencia', codigo: string, numero = '', ditais: 'Sim' | 'Não' | null = 'Não') {
-  await page.locator(`#btn-new-${tipo}`).click();
-  await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
+  await abrirNovo(page, tipo);
   await page.locator('#os-code').fill(codigo);
   if (numero) await page.locator('#os-number').fill(numero);
   if (ditais) await marcar(page, 'ditais', ditais);
@@ -145,12 +151,17 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await expect(page.getByTestId('last-sheet')).not.toContainText('PDF não baixado');
 });
 
-test('dois "+": Comercial e Ocorrência abrem a tela da OS em branco com as perguntas de cada tipo', async ({ page }) => {
+test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro, e então aparecem as perguntas', async ({ page }) => {
   await iniciarTurno(page);
   await expect(page.getByText('Registrar nova Ordem de Serviço')).toHaveCount(0);
 
-  await page.locator('#btn-new-comercial').click();
-  await expect(page.locator('#screen-os[data-mode="new"]')).toContainText('COMERCIAL');
+  await expect(page.getByRole('button', { name: /Nova Comercial|Nova Ocorrência/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Novo serviço' }).click();
+  await expect(page.locator('[data-tipo][aria-pressed="true"]')).toHaveCount(0);
+  for (const id of ['#os-number', '#os-code', '#btn-os-save']) await expect(page.locator(id)).toBeHidden();
+  await page.locator('[data-tipo="COMERCIAL"]').click();
+  await expect(page.locator('[data-tipo="COMERCIAL"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#os-code-hint')).toContainText('53 serviços comerciais');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
   await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(13);
@@ -173,8 +184,8 @@ test('dois "+": Comercial e Ocorrência abrem a tela da OS em branco com as perg
   await page.getByRole('button', { name: 'Sim, excluir' }).click();
   await expect(page.getByTestId('os-item')).toHaveCount(0);
 
-  await page.locator('#btn-new-ocorrencia').click();
-  await expect(page.locator('#screen-os[data-mode="new"]')).toContainText('OCORRÊNCIA');
+  await abrirNovo(page, 'ocorrencia');
+  await expect(page.locator('#os-code-hint')).toContainText('32 serviços de ocorrência');
   await expect(page.getByLabel('Número da ocorrência')).toBeVisible();
   await expect(page.locator('#screen-os [data-question="ditais"]')).toContainText('obrigatória');
   // Qualquer código vale.
@@ -185,9 +196,41 @@ test('dois "+": Comercial e Ocorrência abrem a tela da OS em branco com as perg
   await expect(page.getByTestId('os-item')).toContainText('OCORRÊNCIA');
 });
 
+test('o código do serviço preenche "Qual tipo de serviço?" pelo banco do tipo escolhido', async ({ page }) => {
+  await iniciarTurno(page);
+  await abrirNovo(page, 'ocorrencia');
+  const tipo = page.locator('#q-tipo');
+  await page.locator('#os-code').pressSequentially('508');
+  await expect(tipo).toHaveValue('FE FALTA DE ENERGIA');
+  await expect(page.locator('#os-code-hint')).toHaveText('FE FALTA DE ENERGIA');
+  // Outro código: acompanha. Código fora da tabela: limpa o preenchimento e avisa.
+  await page.locator('#os-code').fill('509');
+  await expect(tipo).toHaveValue('FE FALTA DE FASE');
+  await page.locator('#os-code').fill('999');
+  await expect(tipo).toHaveValue('');
+  await expect(page.locator('#os-code-hint')).toContainText('Código fora da tabela');
+  // Código do outro tipo: avisa; trocando o tipo, preenche.
+  await page.locator('#os-code').fill('709');
+  await expect(tipo).toHaveValue('');
+  await expect(page.locator('#os-code-hint')).toContainText('está nos serviços comerciais');
+  await page.locator('[data-tipo="COMERCIAL"]').click();
+  await expect(tipo).toHaveValue('VISTORIA PARA AUMENTO DE CARGA');
+  // O que o eletricista escreve fica, mesmo mudando o código; e vai para a OS.
+  await tipo.fill('VISTORIA COM O CLIENTE');
+  await page.locator('#os-code').fill('28');
+  await expect(tipo).toHaveValue('VISTORIA COM O CLIENTE');
+  await tipo.fill('');
+  await page.locator('#os-code').fill('83');
+  await expect(tipo).toHaveValue('TROCA DE MEDIDOR');
+  await marcar(page, 'ditais', 'Não');
+  await salvar(page);
+  await page.getByRole('button', { name: 'Ver respostas OS S/N' }).click();
+  await expect(page.getByRole('dialog')).toContainText('TROCA DE MEDIDOR');
+});
+
 test('OS nova: digitar só o código e cancelar pede confirmação', async ({ page }) => {
   await iniciarTurno(page);
-  await page.locator('#btn-new-ocorrencia').click();
+  await abrirNovo(page, 'ocorrencia');
   await page.locator('#os-code').fill('510');
   await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
@@ -310,7 +353,7 @@ test('voltar do Android na OS nova: com algo preenchido confirma; sem nada volta
   await expect(page.locator('#screen-dashboard')).toBeVisible();
 
   // OS aberta e nada preenchido: volta direto, também pelo voltar do sistema.
-  await page.locator('#btn-new-comercial').click();
+  await page.locator('#btn-new-servico').click();
   await page.goBack();
   await expect(page.locator('#screen-dashboard')).toBeVisible();
   await expect(page.getByTestId('os-item')).toHaveCount(0);
@@ -318,7 +361,7 @@ test('voltar do Android na OS nova: com algo preenchido confirma; sem nada volta
 
 test('recarregar no meio da OS não deixa um "voltar" morto no histórico', async ({ page }) => {
   await iniciarTurno(page);
-  await page.locator('#btn-new-comercial').click();
+  await abrirNovo(page, 'comercial');
   await page.reload();
   await page.reload();
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
@@ -428,7 +471,7 @@ test('eletricistas: cadastro igual ao dos técnicos, lista com o nome, matrícul
   await expect(page.locator('#eletricista1 option:checked')).toHaveText('Escolha o eletricista');
 });
 
-test('OS comercial salva antes da DITAIS valer na comercial: selo "falta DITAIS", aviso no PDF e o lápis pede', async ({ page }) => {
+test('OS salva sem a resposta dos DITAIS: selo "falta DITAIS", aviso no PDF e o lápis pede', async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('ferracine_prod:v3')) return;
     const h = { nome1: 'ANA', mat1: '1', nome2: '', mat2: '', equipe: '', viatura: '', data: '2026-11-20', horaInicio: '07:00', horaFim: '17:00', bodycam1: '', bodycam2: '', lider: '' };
@@ -440,7 +483,7 @@ test('OS comercial salva antes da DITAIS valer na comercial: selo "falta DITAIS"
   await expect(page.getByTestId('os-item')).toContainText('falta DITAIS');
   await page.locator('#btn-finish').click();
   await expect(page.getByRole('dialog')).toContainText('1 OS está sem a resposta dos DITAIS');
-  await expect(page.getByRole('dialog')).toContainText('Sem técnico líder'); // dado antigo, sem líder
+  await expect(page.getByRole('dialog')).toContainText('Sem técnico líder');
   await page.getByRole('dialog').getByRole('button', { name: 'Voltar e corrigir' }).click();
   await page.getByRole('button', { name: 'Editar OS 77' }).click();
   await salvar(page);
@@ -595,7 +638,7 @@ test('falta preencher: a caixa fica vermelha (código, DITAIS, cadastro e cabeç
 
   // OS: sem código e sem DITAIS.
   await iniciarTurno(page);
-  await page.locator('#btn-new-ocorrencia').click();
+  await abrirNovo(page, 'ocorrencia');
   await salvar(page);
   await expect(page.locator('#os-code')).toHaveClass(/faltando/);
   await page.locator('#os-code').fill('508');
@@ -870,6 +913,96 @@ test('OS em preenchimento sobrevive ao recarregar a página', async ({ page }) =
   await expect(page.getByTestId('os-item')).toHaveCount(0);
 });
 
+test('lápis em andamento sobrevive ao app fechar: volta na mesma tela com o que foi alterado; a OS só muda ao salvar', async ({ page }) => {
+  await iniciarTurno(page);
+  await novaOS(page, 'comercial', '28', '10');
+  await salvar(page);
+  await page.getByRole('button', { name: 'Editar OS 10' }).click();
+  await page.locator('#os-number').fill('11');
+  await page.locator('[data-tipo="OCORRENCIA"]').click();
+  await page.locator('#q-kmIni').fill('45210');
+  await page.reload();
+  await expect(page.locator('#screen-os[data-mode="edit"]')).toBeVisible();
+  await expect(page.locator('#os-number')).toHaveValue('11');
+  await expect(page.locator('[data-tipo="OCORRENCIA"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#q-kmIni')).toHaveValue('45210');
+  // Cancelar ainda confirma e devolve a OS como estava.
+  await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
+  await page.getByRole('button', { name: 'Descartar alterações' }).click();
+  await expect(page.getByTestId('os-item')).toContainText('OS 10');
+  await expect(page.getByTestId('os-item')).toContainText('COMERCIAL');
+  await page.reload();
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+  // Salvar depois de reabrir o app grava a alteração.
+  await page.getByRole('button', { name: 'Editar OS 10' }).click();
+  await page.locator('#os-number').fill('12');
+  await page.reload();
+  await salvar(page);
+  await expect(page.getByTestId('os-item')).toContainText('OS 12');
+});
+
+test('cabeçalho em preenchimento sobrevive ao app fechar (turno novo e correção)', async ({ page }) => {
+  await page.goto('/');
+  await cadastrarEletricistas(page, ['Ana', '1'], ['Bia', '2']);
+  await escolherLider(page);
+  await page.locator('[data-modo="Dupla"]').click();
+  await page.locator('#eletricista1').selectOption({ label: 'ANA' });
+  await page.locator('#eletricista2').selectOption({ label: 'BIA' });
+  await page.getByLabel('Equipe', { exact: true }).fill('PVH-07');
+  await page.getByLabel('Início *').fill('07:00');
+  await page.reload();
+  await expect(page.locator('[data-modo="Dupla"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#eletricista1 option:checked')).toHaveText('ANA');
+  await expect(page.locator('#eletricista2 option:checked')).toHaveText('BIA');
+  await expect(page.locator('#matricula2')).toHaveValue('2');
+  await expect(page.getByLabel('Equipe', { exact: true })).toHaveValue('PVH-07');
+  await expect(page.getByLabel('Início *')).toHaveValue('07:00');
+  await expect(page.locator('#lider option:checked')).toHaveText('TEC. LIDER - 69 90000-0000');
+  // Retomado em outro dia: a data volta a ser a de hoje.
+  const hoje = await page.getByLabel('Data *').inputValue();
+  await page.evaluate(async () => {
+    const d = JSON.parse(localStorage.getItem('ferracine_prod:v3')!);
+    d.rascunhoCabecalho.dia = d.rascunhoCabecalho.header.data = '2026-01-01';
+    localStorage.setItem('ferracine_prod:v3', JSON.stringify(d));
+  });
+  await page.reload();
+  await expect(page.getByLabel('Data *')).toHaveValue(hoje);
+  await page.getByLabel('Fim *').fill('17:00');
+  await page.getByRole('button', { name: /Iniciar turno/ }).click();
+  await expect(page.getByTestId('header-info')).toContainText('BIA');
+  // Correção do cabeçalho: o app volta nela; cancelar mantém o cabeçalho como estava.
+  await page.getByRole('button', { name: 'Editar', exact: true }).click();
+  await page.getByLabel('Equipe', { exact: true }).fill('OUTRA');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Editar cabeçalho do turno' })).toBeVisible();
+  await expect(page.getByLabel('Equipe', { exact: true })).toHaveValue('OUTRA');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(page.getByTestId('header-info')).toContainText('PVH-07');
+  await page.reload();
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+});
+
+test('encerrar salva a folha na hora: mesmo com o app morto e o localStorage apagado, o PDF sai depois pelo histórico', async ({ page }) => {
+  await iniciarTurno(page);
+  await novaOS(page, 'ocorrencia', '508', '4321');
+  await salvar(page);
+  await page.locator('#btn-finish').click();
+  await expect(page.getByRole('dialog')).toContainText('Produção encerrada');
+  // O app morreu sem baixar o PDF e o localStorage se perdeu: sobra o espelho do IndexedDB.
+  await page.evaluate(() => {
+    localStorage.removeItem('ferracine_prod:v3');
+    localStorage.removeItem('ferracine_prod:v3:seq');
+  });
+  await page.reload();
+  await page.locator('#historico-toggle').click();
+  const folha = page.getByRole('dialog').getByTestId('last-sheet');
+  await expect(folha).toContainText('1 OS');
+  await expect(folha).toContainText('PDF não baixado');
+  const download = page.waitForEvent('download');
+  await folha.getByRole('button', { name: 'Baixar PDF' }).click();
+  expect((await download).suggestedFilename()).toMatch(/_1_servico\.pdf$/);
+});
+
 test('voltar do Android na correção do cabeçalho cancela a correção (não fecha o app)', async ({ page }) => {
   await iniciarTurno(page);
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
@@ -885,7 +1018,7 @@ test('salvar a OS e abrir outra na hora: a nova continua aberta (o voltar atrasa
   await novaOS(page, 'comercial', '28', '1');
   await marcar(page, 'novoMedidor', 'Não');
   await page.locator('#btn-os-save').click();
-  await page.locator('#btn-new-ocorrencia').click();
+  await page.locator('#btn-new-servico').click();
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();

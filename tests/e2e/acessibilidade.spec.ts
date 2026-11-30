@@ -25,7 +25,9 @@ for (const estilo of ESTILOS) {
       const violacoes = async (tela: string) =>
         (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${tela}: ${v.id} (${v.impact}) em ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
       const achadas = [...(await violacoes('painel'))];
-      await page.locator('#btn-new-ocorrencia').click();
+      await page.locator('#btn-new-servico').click();
+      achadas.push(...(await violacoes('tela da OS sem tipo')));
+      await page.locator('[data-tipo="OCORRENCIA"]').click();
       await page.locator('[data-question="clientePresente"] [data-choice="Sim"]').click();
       achadas.push(...(await violacoes('tela da OS')));
       expect(achadas).toEqual([]);

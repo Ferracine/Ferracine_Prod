@@ -39,14 +39,17 @@ const INFO_ADICIONAL: Question = {
 /** Segurança: obrigatória nos dois tipos (a OS comercial também pode ter o procedimento). */
 const DITAIS: Question = { id: 'ditais', text: 'Houve necessidade de realizar os DITAIS?', type: 'yesno', required: true, isDitais: true, short: 'DITAIS' };
 
+/** Pergunta preenchida sozinha pelo código do serviço (`servicos.ts`). */
+export const TIPO_SERVICO = 'tipo';
+
 const COMERCIAL: readonly Question[] = [
-  { id: 'tipo', text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', short: 'Tipo' },
+  { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', short: 'Tipo' },
   KM_INI,
   HORA_INI,
   { id: 'clientePresente', text: 'Cliente presente?', type: 'yesno', espelho: 'clientePresente' },
   { id: 'ramal', text: 'Foi necessário lançar ramal?', type: 'yesno', short: 'Lançou ramal' },
   // Antes do medidor (pedido do dono, 28/11/2026): o equipamento manobrado na OS; vai para INFORMAÇÃO ADICIONAL.
-  { id: 'dispositivo', text: 'Dispositivo manobrado', type: 'text', placeholder: 'Disjuntor, chave, religador, transformador...', short: 'Dispositivo manobrado' },
+  { id: 'dispositivo', text: 'Dispositivo manobrado', type: 'text', placeholder: 'Disjuntor, chave, religador...', short: 'Disp.' },
   // Medidor da UC (sempre). "Foi instalado novo medidor?" SIM abre o número e a leitura do novo; na troca, o
   // Espelho de Campo leva o novo em MEDIDOR INSTALADO e o da UC em MEDIDOR RETIRADO.
   { ...MEDIDOR_INST_NUM, espelho: (a) => (trocou(a) ? 'medidorRetirado' : 'medidorInstalado') },

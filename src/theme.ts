@@ -1,6 +1,6 @@
 import { Check, Moon, Palette, Sun } from 'lucide';
 import { androidBridge } from './platform';
-import { botaoDoTopo, BTN_CHOICE, BTN_OPCAO, ESCOLHA_OFF, ESCOLHA_ON, h, icon, OPCAO_ON } from './ui/dom';
+import { botaoDoTopo, BTN_CHOICE, BTN_OPCAO, ESCOLHA_OFF, h, icon, marcarEscolha, OPCAO_ON } from './ui/dom';
 import { closeModal, openModal } from './ui/feedback';
 
 /**
@@ -153,12 +153,7 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
   );
 
   const sincronizarModoBtns = (theme: Theme) => {
-    for (const b of modoBtns) {
-      const ativo = b.dataset.modoCor === theme;
-      b.setAttribute('aria-pressed', String(ativo));
-      for (const c of ESCOLHA_ON.split(' ')) b.classList.toggle(c, ativo);
-      for (const c of ESCOLHA_OFF.split(' ')) b.classList.toggle(c, !ativo);
-    }
+    for (const b of modoBtns) marcarEscolha(b, b.dataset.modoCor === theme);
     for (const a of amostras) a.dataset.theme = theme;
   };
 

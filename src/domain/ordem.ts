@@ -1,4 +1,5 @@
-import { isVisible, questionsFor, visibleQuestions } from './catalog';
+import { isVisible, questionsFor, TIPO_SERVICO, visibleQuestions } from './catalog';
+import { descricaoServico, limparCodigo } from './servicos';
 import type { Answer, AnswerRow, OrdemServico, OSDraft, Question, ServiceType } from './types';
 
 /**
@@ -6,34 +7,44 @@ import type { Answer, AnswerRow, OrdemServico, OSDraft, Question, ServiceType } 
  * `AppData.draft`, salvo a cada alteração) e para a edição pelo lápis; as duas passam pelas mesmas regras.
  */
 
-/** OS nova em branco: número (opcional, vazio = S/N), código e respostas são preenchidos na tela da OS. */
-export function startDraft(serviceType: ServiceType): OSDraft {
-  return { osNumber: '', serviceType, serviceCode: '', answers: {} };
+/** OS nova em branco: tipo, número (opcional, vazio = S/N), código e respostas são preenchidos na tela da OS. */
+export function startDraft(): OSDraft {
+  return { osNumber: '', serviceType: null, serviceCode: '', answers: {} };
 }
 
 /**
- * Nada foi preenchido: pode sair sem confirmação.
+ * Novo texto de "Qual tipo de serviço?" quando o código ou o tipo muda de `antes` para `depois`; null = deixar como
+ * está. Só troca o que está vazio ou o que o código anterior tinha preenchido: o que o eletricista escreveu fica.
+ * Código fora da tabela limpa o preenchimento anterior ("5" → "50" → "508").
+ */
+export function tipoPeloCodigo(antes: OSDraft, depois: OSDraft): string | null {
+  const doBanco = (d: OSDraft) => (d.serviceType && descricaoServico(d.serviceType, d.serviceCode)) ?? '';
+  const atual = describeAnswer(depois.answers[TIPO_SERVICO]) ?? '';
+  if (atual.trim() && atual !== doBanco(antes)) return null;
+  const novo = doBanco(depois);
+  return novo === atual ? null : novo;
+}
+
+/**
+ * Nada foi preenchido (só escolher o tipo não conta): pode sair sem confirmação.
  * Texto apagado conta como não respondido.
  */
 export function isUnchanged(draft: OSDraft): boolean {
   return (
     !draft.osNumber.trim() &&
     !draft.serviceCode.trim() &&
-    visibleQuestions(draft.serviceType, draft.answers).every((q) => normalizeAnswer(q, draft.answers[q.id]).kind === 'skipped')
+    (!draft.serviceType || visibleQuestions(draft.serviceType, draft.answers).every((q) => normalizeAnswer(q, draft.answers[q.id]).kind === 'skipped'))
   );
 }
 
-/** O que a tela da OS edita: número, código e respostas. */
-export interface OSEdit {
-  osNumber: string;
-  serviceCode: string;
-  answers: Record<string, Answer>;
-}
+/** Campos do topo da tela da OS (o erro de regra rola até eles, como o de uma pergunta). */
+export const TYPE_FIELD = 'serviceType' satisfies keyof OSDraft;
+export const CODE_FIELD = 'serviceCode' satisfies keyof OSDraft;
 
-/** Campo "Código do serviço" da tela da OS (o erro de código rola até ele, como o de uma pergunta). */
-export const CODE_FIELD = 'serviceCode' satisfies keyof OSEdit;
+/** Rascunho com o tipo já escolhido. */
+export type OSComTipo = OSDraft & { serviceType: ServiceType };
 
-/** Regra não cumprida: o motivo e o campo (id da pergunta ou CODE_FIELD) para a tela rolar até ele. */
+/** Regra não cumprida: o motivo e o campo (id da pergunta, TYPE_FIELD ou CODE_FIELD) para a tela rolar até ele. */
 export interface RuleError {
   ok: false;
   error: string;
@@ -43,12 +54,14 @@ export interface RuleError {
 export type EditResult = { ok: true; os: OrdemServico } | RuleError;
 
 /**
- * Regras comuns à OS nova e à edição: código obrigatório e DITAIS obrigatória.
+ * Regras comuns à OS nova e à edição: tipo, código e DITAIS obrigatórios.
  * Devolve o rascunho pronto para `finalize` (número e código aparados) ou o erro.
  */
-function checked(type: ServiceType, edit: OSEdit): { ok: true; draft: OSDraft } | RuleError {
+function checked(edit: OSDraft): { ok: true; draft: OSComTipo } | RuleError {
+  const type = edit.serviceType;
+  if (!type) return { ok: false, error: 'Escolha Comercial ou Ocorrência.', field: TYPE_FIELD };
   // Qualquer código vale nos dois tipos: são muitos serviços, e o eletricista corrige a folha depois se precisar.
-  const serviceCode = edit.serviceCode.replace(/\s+/g, '').toUpperCase();
+  const serviceCode = limparCodigo(edit.serviceCode);
   if (!serviceCode) return { ok: false, error: 'Informe o código do serviço.', field: CODE_FIELD };
   // Escondida pela resposta de outra pergunta: não vale, não é validada.
   for (const q of visibleQuestions(type, edit.answers)) {
@@ -63,13 +76,13 @@ function checked(type: ServiceType, edit: OSEdit): { ok: true; draft: OSDraft } 
 
 /** "Salvar OS" da OS nova: valida e devolve a OS registrada agora. */
 export function createOS(draft: OSDraft, id: string, now: Date): EditResult {
-  const r = checked(draft.serviceType, draft);
+  const r = checked(draft);
   return r.ok ? { ok: true, os: finalize(r.draft, id, now) } : r;
 }
 
-/** Lápis da lista: aplica número, código e respostas de uma vez, mantendo id e horário de registro. */
-export function applyEdit(os: OrdemServico, edit: OSEdit): EditResult {
-  const r = checked(os.serviceType, edit);
+/** Lápis da lista: aplica tipo, número, código e respostas de uma vez, mantendo id e horário de registro. */
+export function applyEdit(os: OrdemServico, edit: OSDraft): EditResult {
+  const r = checked(edit);
   return r.ok ? { ok: true, os: finalize(r.draft, os.id, new Date(os.registradaEm)) } : r;
 }
 
@@ -81,7 +94,7 @@ function ruleError(q: Question, ans: Answer | undefined): string | null {
 }
 
 /** OS pronta para a folha: respostas normalizadas (vazias ou escondidas viram "pulada"). */
-export function finalize(draft: OSDraft, id: string, now: Date): OrdemServico {
+export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico {
   const answers: Record<string, Answer> = {};
   for (const q of questionsFor(draft.serviceType)) {
     // Escondida (ex.: número do medidor novo com "Foi instalado novo medidor?" = NÃO): o que foi digitado antes não vale.

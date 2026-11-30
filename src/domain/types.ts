@@ -1,4 +1,6 @@
-export type ServiceType = 'COMERCIAL' | 'OCORRENCIA';
+export const SERVICE_TYPES = ['COMERCIAL', 'OCORRENCIA'] as const;
+
+export type ServiceType = (typeof SERVICE_TYPES)[number];
 
 export type QuestionType = 'text' | 'yesno';
 
@@ -61,12 +63,28 @@ export interface OrdemServico {
   registradaEm: string;
 }
 
-/** OS nova em preenchimento (tela da OS). Persistida a cada alteração para sobreviver ao fechamento do app. */
+/**
+ * O que a tela da OS edita (OS nova ou lápis). Persistido a cada alteração para sobreviver ao fechamento do app.
+ * `serviceType` null: o eletricista ainda não escolheu Comercial ou Ocorrência.
+ */
 export interface OSDraft {
   osNumber: string;
-  serviceType: ServiceType;
+  serviceType: ServiceType | null;
   serviceCode: string;
   answers: Record<string, Answer>;
+}
+
+/** Lápis em andamento: o que está na tela, ainda não salvo na OS `id`. */
+export interface EdicaoOS extends OSDraft {
+  id: string;
+}
+
+/** Cabeçalho em preenchimento (turno novo ou correção), ainda não confirmado. */
+export interface RascunhoCabecalho {
+  /** Dia (AAAA-MM-DD) em que foi preenchido: num turno novo retomado em outro dia, a data volta a ser a de hoje. */
+  dia: string;
+  dupla: boolean;
+  header: ShiftHeader;
 }
 
 /** Eletricista cadastrado no aparelho: escolhido no cabeçalho, preenche nome e matrícula. */
@@ -115,6 +133,10 @@ export interface AppData {
   reaberta: ClosedSheet | null;
   /** Ids dos técnicos que o "Editar" da folha reaberta acrescentou ao cadastro ("Cancelar turno" os tira de novo). */
   tecnicosDaReaberta: string[];
+  /** Lápis aberto com alterações não salvas (gravado a cada tecla, como o `draft`). */
+  edicao: EdicaoOS | null;
+  /** Tela do cabeçalho com alterações não confirmadas (gravada a cada tecla). */
+  rascunhoCabecalho: RascunhoCabecalho | null;
 }
 
 /** Linha pronta para exibir no app ou no PDF. */

@@ -18,6 +18,7 @@ describe('linhas do Espelho de Campo', () => {
       horaIni: { kind: 'text', value: '08:15' },
       clientePresente: { kind: 'choice', choice: 'Sim' },
       ramal: { kind: 'choice', choice: 'Não' },
+      dispositivo: { kind: 'text', value: 'CHAVE FUSÍVEL' },
       // Troca: o medidor da UC (M-050) sai em MEDIDOR RETIRADO; o novo (M-100), em MEDIDOR INSTALADO.
       medidorInstNum: { kind: 'text', value: 'M-050' },
       leituraInst: { kind: 'text', value: '15432' },
@@ -43,7 +44,7 @@ describe('linhas do Espelho de Campo', () => {
         leituraRetirado: '15432',
         clientePresente: 'Sim',
         // Informações adicionais: o relato vai sem rótulo (a coluna já é INFORMAÇÃO ADICIONAL).
-        info: 'Tipo: Ligação nova; Lançou ramal: Não; Cachorro solto',
+        info: 'Tipo: Ligação nova; Lançou ramal: Não; Disp.: CHAVE FUSÍVEL; Cachorro solto',
       },
     ]);
   });

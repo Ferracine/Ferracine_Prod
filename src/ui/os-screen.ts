@@ -1,19 +1,18 @@
 import { CircleCheck, CircleX, Save } from 'lucide';
-import { SERVICE_LABEL, isVisible, questionsFor } from '../domain/catalog';
-import { CODE_FIELD, type OSEdit } from '../domain/ordem';
-import type { Answer, Choice, Question, ServiceType } from '../domain/types';
-import { TYPE_BADGE } from './dashboard-screen';
-import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon } from './dom';
+import { SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/catalog';
+import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
+import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
+import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
+import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon, marcarEscolha } from './dom';
 
 export interface OSScreenProps {
   /** `new`: OS nova (rascunho salvo a cada alteração); `edit`: lápis de uma OS concluída. */
   mode: 'new' | 'edit';
-  serviceType: ServiceType;
-  initial: OSEdit;
+  initial: OSDraft;
   /** A cada alteração, com tudo o que está na tela. */
-  onChange: (edit: OSEdit) => void;
+  onChange: (edit: OSDraft) => void;
   /** Valida e grava; as regras ficam em `createOS`/`applyEdit` (domain/ordem.ts). */
-  onSave: (edit: OSEdit) => void;
+  onSave: (edit: OSDraft) => void;
   onCancel: () => void;
 }
 
@@ -30,8 +29,18 @@ const NUMBER_LABEL: Record<ServiceType, string> = {
   OCORRENCIA: 'Número da ocorrência',
 };
 
-function typeBadge(type: ServiceType): HTMLElement {
-  return h('span', { class: `text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-md ${TYPE_BADGE[type]}` }, SERVICE_LABEL[type]);
+/** Nome do banco de códigos de cada tipo, nos textos. */
+const BANCO_LABEL: Record<ServiceType, string> = { COMERCIAL: 'comerciais', OCORRENCIA: 'de ocorrência' };
+
+/** Texto embaixo do código: o banco carregado, o serviço achado ou por que o tipo não foi preenchido. */
+function dicaCodigo(type: ServiceType, code: string): string {
+  if (!code.trim()) return `${SERVICOS[type].size} serviços ${BANCO_LABEL[type]} carregados: o código preenche o tipo de serviço.`;
+  const descricao = descricaoServico(type, code);
+  if (descricao) return descricao;
+  const outro = SERVICE_TYPES.find((t) => t !== type && descricaoServico(t, code));
+  return outro
+    ? `O código ${limparCodigo(code)} está nos serviços ${BANCO_LABEL[outro]}: confira o tipo.`
+    : 'Código fora da tabela: descreva o tipo de serviço abaixo.';
 }
 
 function inputAttrs(q: Question): Record<string, string> {
@@ -66,23 +75,26 @@ function choiceButtons(selected: Choice | undefined, onChoice: (c: Choice) => vo
 }
 
 /**
- * Tela da OS: número, código e todas as perguntas numa página (a mesma para a OS nova e para o lápis).
+ * Tela da OS: tipo (Comercial ou Ocorrência), número, código e todas as perguntas numa página (a mesma para a OS nova
+ * e para o lápis). Sem o tipo escolhido, só ele aparece.
  * O estado vive nesta tela e sai por `onChange` a cada alteração; nada é gravado na folha antes de "Salvar".
  */
 export function osScreen(p: OSScreenProps): HTMLElement {
   const answers: Record<string, Answer> = { ...p.initial.answers };
-  const state = { osNumber: p.initial.osNumber, serviceCode: p.initial.serviceCode };
-  const current = (): OSEdit => ({ ...state, answers: { ...answers } });
+  // Mesma ordem de campos do esquema do armazenamento (RASCUNHO).
+  const state = { osNumber: p.initial.osNumber, serviceType: p.initial.serviceType, serviceCode: p.initial.serviceCode };
+  const current = (): OSDraft => ({ ...state, answers: { ...answers } });
   const changed = () => p.onChange(current());
   const isNew = p.mode === 'new';
 
-  /** Campo de texto do topo. `field` = id para o erro de regra rolar até ele (data-field). */
-  const textField = (id: string, label: string, value: string, attrs: Record<string, string>, onValue: (v: string) => void, field?: string) =>
+  /** Campo de texto do topo. `field`: o erro de regra rola até ele (data-field). */
+  const textField = (id: string, field: keyof OSDraft, label: string | HTMLElement, value: string, attrs: Record<string, string>, onValue: (v: string) => void, ...extra: HTMLElement[]) =>
     h(
       'div',
-      field ? { 'data-field': field } : null,
+      { 'data-field': field },
       h('label', { for: id, class: 'lbl' }, label),
       h('input', { id, class: 'field', autocomplete: 'off', value, ...attrs, onInput: (ev) => { onValue((ev.target as HTMLInputElement).value); changed(); } }),
+      ...extra,
     );
 
   /** Blocos que dependem de outra resposta (`showIf`), para mostrar/esconder na hora. */
@@ -151,6 +163,81 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     return block;
   };
 
+  const numberLabel = h('span');
+  const codeHint = h('p', { id: 'os-code-hint', class: 'text-xs text-muted mt-1.5', 'aria-live': 'polite' });
+  const perguntas = h('div', { class: 'space-y-4' });
+  /** Só com o tipo escolhido: número, código, perguntas e Salvar. */
+  const corpo = h(
+    'div',
+    { class: 'space-y-4' },
+    h(
+      'div',
+      { class: 'card p-4 space-y-3' },
+      textField('os-number', 'osNumber', numberLabel, state.osNumber, { inputmode: 'numeric', placeholder: 'Digite o número do serviço.' }, (v) => (state.osNumber = v)),
+      textField(
+        'os-code',
+        CODE_FIELD,
+        'Código do serviço',
+        state.serviceCode,
+        { inputmode: 'numeric', maxlength: '10', placeholder: 'Digite o código do serviço.', 'aria-describedby': codeHint.id },
+        (v) => {
+          const antes = current();
+          state.serviceCode = v;
+          mostrarDica();
+          preencherTipo(antes);
+        },
+        codeHint,
+      ),
+    ),
+    perguntas,
+    h(
+      'button',
+      { type: 'button', id: 'btn-os-save', class: `w-full ${BTN_PRIMARY_LG}`, onClick: () => p.onSave(current()) },
+      icon(Save, 'w-5 h-5'),
+      isNew ? 'Salvar OS' : 'Salvar alterações',
+    ),
+  );
+
+  const mostrarDica = () => {
+    if (state.serviceType) codeHint.textContent = dicaCodigo(state.serviceType, state.serviceCode);
+  };
+  /** Banco de códigos: preenche "Qual tipo de serviço?" quando o código ou o tipo muda. */
+  const preencherTipo = (antes: OSDraft) => {
+    const tipo = tipoPeloCodigo(antes, current());
+    if (tipo === null) return;
+    answers[TIPO_SERVICO] = { kind: 'text', value: tipo };
+    const campo = perguntas.querySelector<HTMLInputElement>(`#q-${TIPO_SERVICO}`);
+    if (campo) campo.value = tipo;
+  };
+
+  const tipoBtns = SERVICE_TYPES.map((t) =>
+    h('button', { type: 'button', 'data-tipo': t, class: `${BTN_CHOICE} min-h-14 px-2 text-sm`, onClick: () => escolherTipo(t) }, SERVICE_LABEL[t]),
+  );
+  let mostradas: readonly Question[] | undefined;
+  const desenharTipo = () => {
+    const tipo = state.serviceType;
+    for (const b of tipoBtns) marcarEscolha(b, b.dataset.tipo === tipo);
+    corpo.classList.toggle('hidden', !tipo);
+    if (!tipo) return;
+    numberLabel.textContent = NUMBER_LABEL[tipo];
+    mostrarDica();
+    // Trocar entre tipos com as mesmas perguntas não redesenha nada (mantém o que está na tela).
+    const lista = questionsFor(tipo);
+    if (lista === mostradas) return;
+    mostradas = lista;
+    dependents.length = 0;
+    perguntas.replaceChildren(...lista.map(questionBlock));
+  };
+  const escolherTipo = (t: ServiceType) => {
+    if (state.serviceType === t) return;
+    const antes = current();
+    state.serviceType = t;
+    desenharTipo();
+    preencherTipo(antes);
+    changed();
+  };
+  desenharTipo();
+
   return h(
     'section',
     { id: 'screen-os', 'data-mode': p.mode, class: 'space-y-4 pb-8' },
@@ -160,28 +247,17 @@ export function osScreen(p: OSScreenProps): HTMLElement {
       h(
         'div',
         { class: 'min-w-0' },
-        h(
-          'div',
-          { class: 'flex items-center gap-2 flex-wrap' },
-          typeBadge(p.serviceType),
-          !isNew && h('span', { class: 'text-xs font-bold bg-fg/10 text-fg px-2.5 py-0.5 rounded-md' }, 'Editando'),
-        ),
-        h('p', { class: 'text-xs text-muted mt-1' }, isNew ? 'Informe o número (opcional) e o código, preencha o que souber e toque em "Salvar OS".' : 'Altere o que precisar e toque em "Salvar alterações".'),
+        h('h2', { class: 'font-extrabold text-fg text-base' }, isNew ? 'Novo serviço' : 'Editar serviço'),
+        h('p', { class: 'text-xs text-muted mt-1' }, isNew ? 'Escolha o tipo, informe o número (opcional) e o código, preencha o que souber e toque em "Salvar OS".' : 'Altere o que precisar e toque em "Salvar alterações".'),
       ),
       h('button', { type: 'button', class: `${btn('neutral')} shrink-0`, onClick: p.onCancel }, 'Cancelar'),
     ),
     h(
       'div',
-      { class: 'card p-4 space-y-3' },
-      textField('os-number', NUMBER_LABEL[p.serviceType], state.osNumber, { inputmode: 'numeric', placeholder: 'Digite o número do serviço.' }, (v) => (state.osNumber = v)),
-      textField('os-code', 'Código do serviço', state.serviceCode, { inputmode: 'numeric', maxlength: '10', placeholder: 'Digite o código do serviço.' }, (v) => (state.serviceCode = v), CODE_FIELD),
+      { class: 'card p-4 space-y-3', 'data-field': TYPE_FIELD },
+      h('p', { id: 'os-tipo-label', class: 'lbl' }, 'Comercial ou ocorrência?'),
+      h('div', { class: 'grid grid-cols-2 gap-4', role: 'group', 'aria-labelledby': 'os-tipo-label' }, tipoBtns),
     ),
-    questionsFor(p.serviceType).map(questionBlock),
-    h(
-      'button',
-      { type: 'button', id: 'btn-os-save', class: `w-full ${BTN_PRIMARY_LG}`, onClick: () => p.onSave(current()) },
-      icon(Save, 'w-5 h-5'),
-      isNew ? 'Salvar OS' : 'Salvar alterações',
-    ),
+    corpo,
   );
 }

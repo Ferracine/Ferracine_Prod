@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { questionsFor } from '../../src/domain/catalog';
-import type { Answer, OSDraft } from '../../src/domain/types';
+import type { Answer } from '../../src/domain/types';
 import * as ordem from '../../src/domain/ordem';
 import { espelhoRows } from '../../src/domain/espelho';
-import { DITAIS_NAO, finishedOS } from './fixtures';
+import { DITAIS_NAO, finishedOS, rascunho } from './fixtures';
 
 describe('catálogo', () => {
   it('ocorrência tem as mesmas perguntas da comercial, na mesma ordem', () => {
@@ -44,12 +44,12 @@ describe('catálogo', () => {
 describe('OS nova (tela da OS)', () => {
   const agora = new Date('2026-11-20T10:00:00Z');
 
-  it('OS nova começa em branco: sem número (S/N), sem código e sem respostas', () => {
-    expect(ordem.startDraft('OCORRENCIA')).toEqual({ osNumber: '', serviceType: 'OCORRENCIA', serviceCode: '', answers: {} });
+  it('OS nova começa em branco: sem tipo, sem número (S/N), sem código e sem respostas', () => {
+    expect(ordem.startDraft()).toEqual({ osNumber: '', serviceType: null, serviceCode: '', answers: {} });
   });
 
   it('salva com número, código e respostas normalizadas; número vazio vira S/N', () => {
-    const d = ordem.startDraft('COMERCIAL');
+    const d = rascunho('COMERCIAL');
     const r = ordem.createOS({ ...d, osNumber: ' 555 ', serviceCode: ' 709 ', answers: { tipo: { kind: 'text', value: '  Ligação nova  ' }, ...DITAIS_NAO } }, 'id-1', agora);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -62,14 +62,37 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('ocorrência: o número fica só no campo do topo (sem cópia escondida nas respostas)', () => {
-    const d = { ...ordem.startDraft('OCORRENCIA'), serviceCode: '508' };
+    const d = { ...rascunho('OCORRENCIA'), serviceCode: '508' };
     const r = ordem.createOS({ ...d, osNumber: '4455', answers: DITAIS_NAO }, 'x', agora);
     expect(r.ok && r.os.osNumber).toBe('4455');
     expect(r.ok && 'os' in r.os.answers).toBe(false);
   });
 
+  it('sem Comercial ou Ocorrência escolhido não salva; só escolher o tipo não conta como preenchido', () => {
+    expect(ordem.createOS({ ...ordem.startDraft(), serviceCode: '508', answers: DITAIS_NAO }, 'x', agora)).toMatchObject({ ok: false, field: ordem.TYPE_FIELD });
+    expect(ordem.isUnchanged(ordem.startDraft())).toBe(true);
+    expect(ordem.isUnchanged(rascunho('COMERCIAL'))).toBe(true);
+  });
+
+  it('o código preenche o tipo de serviço pelo banco do tipo escolhido, sem passar por cima do que foi escrito', () => {
+    const os = (type: 'COMERCIAL' | 'OCORRENCIA' | null, code: string, tipo = '') => ({ ...ordem.startDraft(), serviceType: type, serviceCode: code, answers: { tipo: { kind: 'text', value: tipo } } as Record<string, Answer> });
+    /** De (tipo, código) para (tipo, código), com `tipo` escrito no campo. */
+    const muda = (de: ['COMERCIAL' | 'OCORRENCIA' | null, string], para: ['COMERCIAL' | 'OCORRENCIA' | null, string], tipo = '') => ordem.tipoPeloCodigo(os(...de, tipo), os(...para, tipo));
+    expect(muda(['OCORRENCIA', ''], ['OCORRENCIA', '508'])).toBe('FE FALTA DE ENERGIA');
+    expect(muda([null, ''], ['COMERCIAL', '709'])).toBe('VISTORIA PARA AUMENTO DE CARGA');
+    expect(muda([null, ''], [null, '508'])).toBeNull();
+    // Digitando "5" → "50" → "508", e trocando de código ou de tipo: o que o banco preencheu acompanha ou sai.
+    expect(muda(['COMERCIAL', '5'], ['COMERCIAL', '50'], 'SUSPENS.FORNEC.FALTA-PGT.SEM RET.MEDIDOR')).toBe('');
+    expect(muda(['OCORRENCIA', '508'], ['OCORRENCIA', '509'], 'FE FALTA DE ENERGIA')).toBe('FE FALTA DE FASE');
+    expect(muda(['OCORRENCIA', '508'], ['COMERCIAL', '508'], 'FE FALTA DE ENERGIA')).toBe(''); // 508 não é comercial
+    expect(muda(['OCORRENCIA', '508'], ['OCORRENCIA', '0508'], 'FE FALTA DE ENERGIA')).toBeNull(); // já está
+    // Escrito (ou completado) pelo eletricista: fica, mesmo igual à descrição de outro código.
+    expect(muda(['OCORRENCIA', '508'], ['OCORRENCIA', '509'], 'FE FALTA DE ENERGIA - POSTE 3')).toBeNull();
+    expect(muda(['COMERCIAL', '999'], ['COMERCIAL', '998'], 'TROCA DE MEDIDOR')).toBeNull();
+  });
+
   it('mesmas regras da edição: DITAIS obrigatória e código', () => {
-    const d = { ...ordem.startDraft('OCORRENCIA'), serviceCode: '508' };
+    const d = { ...rascunho('OCORRENCIA'), serviceCode: '508' };
     const semDitais = ordem.createOS(d, 'x', agora);
     expect(semDitais.ok).toBe(false);
     if (!semDitais.ok) expect(semDitais.field).toBe('ditais');
@@ -77,9 +100,9 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('qualquer código vale nos dois tipos (sem trava de código): o código fica como foi digitado, só aparado', () => {
-    const ocorrencia = ordem.createOS({ ...ordem.startDraft('OCORRENCIA'), serviceCode: ' 709 ', answers: DITAIS_NAO }, 'x', agora);
+    const ocorrencia = ordem.createOS({ ...rascunho('OCORRENCIA'), serviceCode: ' 709 ', answers: DITAIS_NAO }, 'x', agora);
     expect(ocorrencia.ok && ocorrencia.os.serviceCode).toBe('709');
-    const comercial = ordem.createOS({ ...ordem.startDraft('COMERCIAL'), serviceCode: '0508', answers: DITAIS_NAO }, 'x', agora);
+    const comercial = ordem.createOS({ ...rascunho('COMERCIAL'), serviceCode: '0508', answers: DITAIS_NAO }, 'x', agora);
     expect(comercial.ok && comercial.os.serviceCode).toBe('0508');
   });
 
@@ -93,7 +116,7 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('código do serviço: espaços saem, zero à esquerda fica como foi digitado', () => {
-    const r = ordem.createOS({ ...ordem.startDraft('COMERCIAL'), serviceCode: ' 7 09 ', answers: DITAIS_NAO }, 'x', agora);
+    const r = ordem.createOS({ ...rascunho('COMERCIAL'), serviceCode: ' 7 09 ', answers: DITAIS_NAO }, 'x', agora);
     expect(r.ok && r.os.serviceCode).toBe('709');
   });
 
@@ -106,12 +129,12 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('comercial também exige a pergunta dos DITAIS', () => {
-    const semDitais = ordem.createOS({ ...ordem.startDraft('COMERCIAL'), serviceCode: '28' }, 'x', agora);
+    const semDitais = ordem.createOS({ ...rascunho('COMERCIAL'), serviceCode: '28' }, 'x', agora);
     expect(semDitais).toMatchObject({ ok: false, field: 'ditais' });
   });
 
   it('medidores da comercial: o da UC sempre vale; o novo só com "Foi instalado novo medidor?" = SIM', () => {
-    const base = { ...ordem.startDraft('COMERCIAL'), serviceCode: '709' };
+    const base = { ...rascunho('COMERCIAL'), serviceCode: '709' };
     const num: Record<string, Answer> = { medidorInstNum: { kind: 'text', value: 'N1' }, leituraInst: { kind: 'text', value: '10' }, novoMedidorNum: { kind: 'text', value: 'NV1' }, novoLeitura: { kind: 'text', value: '0' } };
     const salvar = (novo?: 'Sim' | 'Não') => {
       const answers: Record<string, Answer> = { ...num, ...DITAIS_NAO };
@@ -135,7 +158,7 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
-    const d: OSDraft = {
+    const d: ordem.OSComTipo = {
       osNumber: '1',
       serviceType: 'OCORRENCIA',
       serviceCode: '508',
@@ -150,7 +173,7 @@ describe('OS nova (tela da OS)', () => {
   });
 
   it('isUnchanged: OS recém-aberta sai sem confirmação; número, texto ou SIM/NÃO contam como preenchido', () => {
-    const d = ordem.startDraft('OCORRENCIA');
+    const d = rascunho('OCORRENCIA');
     expect(ordem.isUnchanged(d)).toBe(true);
     expect(ordem.isUnchanged({ ...d, serviceCode: '508' })).toBe(false);
     expect(ordem.isUnchanged({ ...d, answers: { tipo: { kind: 'text', value: '' } } })).toBe(true); // texto apagado
@@ -158,7 +181,7 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.isUnchanged({ ...d, answers: { ramal: { kind: 'choice', choice: 'Sim' } } })).toBe(false);
     expect(ordem.isUnchanged({ ...d, answers: { tipo: { kind: 'text', value: 'Falta' } } })).toBe(false);
     // Número do medidor novo digitado e depois escondido (SIM desmarcado): não conta.
-    const comercial = ordem.startDraft('COMERCIAL');
+    const comercial = rascunho('COMERCIAL');
     expect(ordem.isUnchanged({ ...comercial, answers: { novoMedidorNum: { kind: 'text', value: 'N1' } } })).toBe(true);
   });
 
@@ -179,24 +202,30 @@ describe('edição completa de OS (lápis)', () => {
 
   it('altera número, código e respostas mantendo id e horário de registro', () => {
     const os = base();
-    const r = ordem.applyEdit(os, { osNumber: ' 101 ', serviceCode: ' 509 ', answers: { ...os.answers, tipo: { kind: 'text', value: 'Religação' }, kmIni: { kind: 'text', value: '45210' } } });
+    const r = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: ' 101 ', serviceCode: ' 509 ', answers: { ...os.answers, tipo: { kind: 'text', value: 'Religação' }, kmIni: { kind: 'text', value: '45210' } } });
     if (!r.ok) throw new Error(r.error);
     expect(r.os).toMatchObject({ id: 'id-9', osNumber: '101', serviceCode: '509', registradaEm: os.registradaEm });
     expect(r.os.answers.tipo).toEqual({ kind: 'text', value: 'Religação' });
     expect(r.os.answers.kmIni).toEqual({ kind: 'text', value: '45210' });
   });
 
+  it('o lápis também troca o tipo (Comercial ↔ Ocorrência)', () => {
+    const r = ordem.applyEdit(base(), { ...base(), serviceType: 'COMERCIAL' });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.os).toMatchObject({ id: 'id-9', serviceType: 'COMERCIAL', serviceCode: '508' });
+  });
+
   it('número vazio vira S/N', () => {
     const os = base();
-    const r = ordem.applyEdit(os, { osNumber: '  ', serviceCode: '508', answers: os.answers });
+    const r = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '  ', serviceCode: '508', answers: os.answers });
     if (!r.ok) throw new Error(r.error);
     expect(r.os.osNumber).toBe('');
   });
 
   it('aplica as regras: código obrigatório e DITAIS obrigatória', () => {
     const os = base();
-    expect(ordem.applyEdit(os, { osNumber: '1', serviceCode: ' ', answers: os.answers }).ok).toBe(false);
-    const semDitais = ordem.applyEdit(os, { osNumber: '1', serviceCode: '508', answers: { ...os.answers, ditais: { kind: 'skipped' } } });
+    expect(ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '1', serviceCode: ' ', answers: os.answers }).ok).toBe(false);
+    const semDitais = ordem.applyEdit(os, { serviceType: os.serviceType, osNumber: '1', serviceCode: '508', answers: { ...os.answers, ditais: { kind: 'skipped' } } });
     expect(semDitais).toMatchObject({ ok: false, field: 'ditais' });
   });
 });

@@ -4,8 +4,8 @@ import { osLabel, plural, sheetFileName, sheetLabel } from './domain/format';
 import * as ordem from './domain/ordem';
 import { SHEETS_KEPT, type AppData, type ClosedSheet, type OrdemServico, type OSDraft, type ShiftHeader } from './domain/types';
 import { androidBridge, blobToBase64, SAVED_PREFIX } from './platform';
-import { espelhoMaisNovo, lerEspelho } from './espelho';
-import { cancelarDados, encerrarDados, type KeyValueStore, lerSeq, loadData, montarDados, reabrirDados, removerFolha, saveData, SEQ_KEY } from './storage';
+import type { Gravacao } from './espelho';
+import { cancelarDados, encerrarDados, type KeyValueStore, loadData, reabrirDados, removerFolha, saveData } from './storage';
 import { dashboardScreen } from './ui/dashboard-screen';
 import { botaoDoTopo, byId, CALLOUT, h, marcarFaltando, pausarToques } from './ui/dom';
 import { closeModal, confirmModal, EVENTO_JANELA, isModalOpen, openModal, showToast } from './ui/feedback';
@@ -116,11 +116,16 @@ async function shareFile(pdf: Arquivo): Promise<boolean> {
   }
 }
 
-export function startApp(root: HTMLElement, store: KeyValueStore): void {
-  let data: AppData = loadData(store);
-  let editingHeader = false;
-  /** OS aberta na tela de edição (lápis). Só em memória: a OS salva muda apenas em "Salvar alterações". */
-  let editing: { os: OrdemServico; dirty: boolean } | null = null;
+export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Gravacao | null): void {
+  const data: AppData = loadData(store, espelho);
+  // O app fechou no meio da correção do cabeçalho ou do lápis: volta para a mesma tela, com o que foi preenchido.
+  let editingHeader = !!data.header && !!data.rascunhoCabecalho;
+  /**
+   * OS aberta na tela de edição (lápis). A OS salva muda apenas em "Salvar alterações"; até lá, o que foi alterado
+   * fica em `data.edicao` (null = nada alterado).
+   */
+  let editing: OrdemServico | null = data.ordens.find((o) => o.id === data.edicao?.id) ?? null;
+  if (!editing) data.edicao = null; // a OS do lápis não existe mais
   let shownScreen: Screen | null = null;
   let decrescente = lerOrdem();
   const shareSupported = canShareFiles();
@@ -131,16 +136,19 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
    * Grava no aparelho e avisa se falhar. `quiet`: gravação automática do rascunho a cada tecla, que avisa só na
    * primeira falha seguida (senão seria um aviso por letra); ações do usuário (salvar, excluir...) avisam sempre.
    */
-  function persist(quiet = false): void {
+  function persist(quiet = false): boolean {
     const ok = saveData(store, data);
     if (!ok && !(quiet && saveFailed)) showToast('Não foi possível salvar no aparelho. Libere espaço e não feche o app.', 'error');
     saveFailed = !ok;
+    return ok;
   }
 
-  function update(mutate: (d: AppData) => void, rerender = true): void {
+  /** Devolve se gravou no aparelho. */
+  function update(mutate: (d: AppData) => void, rerender = true): boolean {
     mutate(data);
-    persist();
+    const ok = persist();
     if (rerender) render();
+    return ok;
   }
 
   /** Abre, troca ou fecha o rascunho da OS nova. */
@@ -148,9 +156,9 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
     update((d) => { d.draft = draft; });
   }
 
-  /** Alteração na tela da OS nova: grava o rascunho sem redesenhar (a tela guarda o próprio estado). */
-  function touchDraft(edit: ordem.OSEdit): void {
-    data.draft = { ...data.draft!, ...edit };
+  /** Alteração numa tela de preenchimento: grava o rascunho sem redesenhar (a tela guarda o próprio estado). */
+  function touch(mutate: (d: AppData) => void): void {
+    mutate(data);
     persist(true);
   }
 
@@ -170,6 +178,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
       view = headerScreen({
         editing: editingHeader ? data.header : null,
         defaults: data.lastHeader,
+        rascunho: data.rascunhoCabecalho,
+        onChange: (rascunho) => touch((d) => { d.rascunhoCabecalho = rascunho; }),
         getTecnicos: () => data.tecnicos,
         onAddTecnico: (nome, telefone) => update((d) => { d.tecnicos = [...d.tecnicos, { id: newId(), nome, telefone }]; }, false),
         // Um líder excluído deixa de aparecer: o seletor cai em "—" e o PDF não marca ninguém (id desconhecido é ignorado).
@@ -181,14 +191,13 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
         onCancelEdit: cancelHeaderEdit,
       });
     } else if (screen === 'edit') {
-      const current = editing!;
-      badge.textContent = `Editando OS ${osLabel(current.os.osNumber)}`;
+      const os = editing!;
+      badge.textContent = `Editando OS ${osLabel(os.osNumber)}`;
       view = osScreen({
         mode: 'edit',
-        serviceType: current.os.serviceType,
-        initial: current.os,
-        onChange: () => { current.dirty = true; },
-        onSave: (edit) => saveEdit(current.os, edit),
+        initial: data.edicao ?? os,
+        onChange: (edit) => touch((d) => { d.edicao = { id: os.id, ...edit }; }),
+        onSave: (edit) => saveEdit(os, edit),
         onCancel: cancelEdit,
       });
     } else if (screen === 'new') {
@@ -196,10 +205,9 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
       badge.textContent = 'Nova OS';
       view = osScreen({
         mode: 'new',
-        serviceType: draft.serviceType,
         initial: draft,
         // Rascunho gravado a cada alteração: fechar o app no meio não perde a OS.
-        onChange: touchDraft,
+        onChange: (edit) => touch((d) => { d.draft = edit; }),
         onSave: saveNew,
         onCancel: cancelNew,
       });
@@ -208,7 +216,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
       view = dashboardScreen({
         header: data.header!,
         ordens: data.ordens,
-        onNewOS: (type) => setDraft(ordem.startDraft(type)),
+        onNewOS: () => setDraft(ordem.startDraft()),
         onView: viewOS,
         onEdit: openEdit,
         onDelete: deleteOS,
@@ -261,6 +269,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
     editingHeader = false;
     update((d) => {
       d.header = header;
+      d.rascunhoCabecalho = null;
       if (!d.reaberta) d.lastHeader = header; // preenche o próximo turno (corrigir uma folha reaberta não muda)
     });
     showToast(wasEditing ? 'Cabeçalho atualizado.' : 'Turno iniciado! Registro de OSs liberado.', 'success');
@@ -298,16 +307,16 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
   // --- Edição completa de OS (lápis) --------------------------------------
 
   function openEdit(os: OrdemServico): void {
-    editing = { os, dirty: false };
+    editing = os;
     render();
   }
 
   function closeEdit(): void {
     editing = null;
-    render();
+    update((d) => { d.edicao = null; });
   }
 
-  /** Regra não cumprida (código, DITAIS): avisa e rola até o campo. */
+  /** Regra não cumprida (tipo, código, DITAIS): avisa e rola até o campo. */
   function showRuleError(result: ordem.RuleError): void {
     showToast(result.error, 'warning');
     const field = document.querySelector(`[data-field="${result.field}"]`);
@@ -317,7 +326,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
     field?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
   }
 
-  function saveEdit(original: OrdemServico, edit: ordem.OSEdit): void {
+  function saveEdit(original: OrdemServico, edit: OSDraft): void {
     const result = ordem.applyEdit(original, edit);
     if (!result.ok) {
       showRuleError(result);
@@ -326,7 +335,10 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
     const saved = result.os;
     const commit = () => {
       editing = null;
-      update((d) => { d.ordens = d.ordens.map((o) => (o.id === saved.id ? saved : o)); });
+      update((d) => {
+        d.ordens = d.ordens.map((o) => (o.id === saved.id ? saved : o));
+        d.edicao = null;
+      });
       showToast(`OS ${osLabel(saved.osNumber)} atualizada.`, 'success');
     };
     if (saved.osNumber !== original.osNumber) confirmIfDuplicate(saved.osNumber, saved.id, commit);
@@ -334,7 +346,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
   }
 
   function cancelEdit(): void {
-    if (!editing?.dirty) {
+    if (!data.edicao) {
       closeEdit();
       return;
     }
@@ -343,8 +355,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
 
   // --- OS nova --------------------------------------------------------------
 
-  function saveNew(edit: ordem.OSEdit): void {
-    const result = ordem.createOS({ ...data.draft!, ...edit }, newId(), new Date());
+  function saveNew(edit: OSDraft): void {
+    const result = ordem.createOS(edit, newId(), new Date());
     if (!result.ok) {
       showRuleError(result);
       return;
@@ -376,7 +388,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
 
   function cancelHeaderEdit(): void {
     editingHeader = false;
-    render();
+    update((d) => { d.rascunhoCabecalho = null; });
   }
 
   // Botão/gesto "voltar" do Android: na tela da OS (nova ou edição) e na correção do cabeçalho ele faz o mesmo que o
@@ -461,12 +473,13 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
 
   /** A folha vai para o topo do histórico com "PDF não baixado" até o eletricista baixar (`encerrarDados`). */
   function encerrar(): void {
-    update((d) => encerrarDados(d, new Date().toISOString()));
+    const salvou = update((d) => encerrarDados(d, new Date().toISOString()));
     pausarToques();
     // Só a produção que acabou de ser encerrada (as anteriores ficam no histórico do topo).
     const sheet = data.sheets[0];
     if (sheet) abrirFolhas(sheet);
-    showToast('Turno encerrado. Toque em "Baixar PDF" para salvar a folha.', 'success');
+    // Sem conseguir gravar, o persist já avisou: não diz que deu certo.
+    if (salvou) showToast('Turno encerrado e salvo no aparelho. O PDF pode ser baixado quando quiser.', 'success');
   }
 
   /** "Cancelar turno": descarta cabeçalho e OSs sem criar folha; uma folha reaberta volta ao histórico como estava. */
@@ -612,20 +625,4 @@ export function startApp(root: HTMLElement, store: KeyValueStore): void {
   });
 
   render();
-
-  // O localStorage pode ter perdido o último passo (o Chrome grava em disco com atraso e o Android pode ter matado o
-  // app): se o espelho do IndexedDB for mais novo, ele vale.
-  void lerEspelho().then((g) => {
-    if (!espelhoMaisNovo(lerSeq(store), g)) return;
-    const recuperado = montarDados(g.json);
-    if (!recuperado) return;
-    try {
-      store.setItem(SEQ_KEY, String(g.seq)); // a próxima gravação continua a contagem do espelho
-    } catch {
-      // sem armazenamento: o persist abaixo avisa
-    }
-    data = recuperado;
-    persist();
-    render();
-  });
 }

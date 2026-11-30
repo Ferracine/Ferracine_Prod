@@ -101,6 +101,8 @@ function checkbox(doc: jsPDF, x: number, y: number, size: number, marked: boolea
 
 const HEAD = ['', 'OS/OCORRÊNCIA', 'CÓDIGO', 'KM INICIAL', 'HORÁRIO INICIAL', 'HORÁRIO FINAL', 'KM FINAL', 'MEDIDOR INSTALADO', 'LEITURA', 'MEDIDOR RETIRADO', 'LEITURA', 'CLIENTE PRESENTE', 'INFORMAÇÃO ADICIONAL'];
 const COL_CLIENTE = HEAD.indexOf('CLIENTE PRESENTE');
+const COL_INFO = HEAD.indexOf('INFORMAÇÃO ADICIONAL');
+const LARGURA_INFO = 89.3;
 
 /**
  * ITEM (vertical) | OS/OCORRÊNCIA | CÓDIGO (do serviço) | KM INICIAL | HORÁRIO INICIAL | HORÁRIO FINAL | KM FINAL |
@@ -136,10 +138,19 @@ function tabelaServicos(doc: jsPDF, linhas: readonly EspelhoRow[], primeiroItem:
       10: { cellWidth: 13, ...narrow },
       [COL_CLIENTE]: { cellWidth: 17 },
       // Tudo o que o eletricista respondeu sem coluna própria, em fonte pequena para a folha caber 15 OSs.
-      12: { cellWidth: 89.3, fontSize: 6, cellPadding: { top: 0.6, bottom: 0.6, left: 1, right: 1 } },
+      [COL_INFO]: { cellWidth: LARGURA_INFO, fontSize: 6, cellPadding: { top: 0.6, bottom: 0.6, left: 1, right: 1 } },
     },
     head: [HEAD],
     body: rows,
+    didParseCell: ({ cell, column, section }: CellHookData) => {
+      // Mais de duas linhas a 6 pt aumentariam a altura da linha e, com 15 OSs, jogariam o rodapé para outra folha:
+      // a 5,5 pt, três linhas cabem na altura normal.
+      if (section !== 'body' || column.index !== COL_INFO) return;
+      pen(doc, 6, false);
+      if ((doc.splitTextToSize(cell.raw as string, LARGURA_INFO - 2) as string[]).length <= 2) return;
+      cell.styles.fontSize = 5.5;
+      cell.styles.cellPadding = { top: 0.3, bottom: 0.3, left: 1, right: 1 };
+    },
     didDrawCell: ({ cell, column, row, section }: CellHookData) => {
       if (section === 'head' && column.index === 0) {
         pen(doc, 6);

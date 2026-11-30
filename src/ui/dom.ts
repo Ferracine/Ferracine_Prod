@@ -161,6 +161,13 @@ export const ESCOLHA_OFF = 'border-fg/15 bg-fg/5 text-fg';
 /** Escolha entre opções (SIM/NÃO, Solo/Dupla): cor de fundo e borda vêm de quem usa, conforme o estado. */
 export const BTN_CHOICE = 'escolha flex items-center justify-center gap-2 rounded-xl border-2 font-extrabold transition-all';
 
+/** Marca ou desmarca um botão BTN_CHOICE de um grupo em que só um vale (Solo/Dupla, Comercial/Ocorrência). */
+export function marcarEscolha(b: HTMLElement, on: boolean): void {
+  b.setAttribute('aria-pressed', String(on));
+  for (const c of ESCOLHA_ON.split(' ')) b.classList.toggle(c, on);
+  for (const c of ESCOLHA_OFF.split(' ')) b.classList.toggle(c, !on);
+}
+
 /** Item de uma lista de opções numa janela (ex.: a lista de temas): `aria-pressed` marca o escolhido (OPCAO_ON). */
 export const BTN_OPCAO = 'opcao flex items-center gap-3 rounded-xl border-2 transition-all';
 export const OPCAO_ON = 'border-brand bg-brand/10 text-fg';

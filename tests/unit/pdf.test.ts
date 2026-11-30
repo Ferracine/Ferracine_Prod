@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { SERVICOS } from '../../src/domain/servicos';
 import type { OrdemServico, ShiftHeader, Tecnico } from '../../src/domain/types';
 import { buildSheetPdf } from '../../src/pdf';
 import { baseHeader, DITAIS_NAO, finishedOS } from './fixtures';
+
+const MAIOR_DESCRICAO = Object.values(SERVICOS).flatMap((b) => [...b.values()]).reduce((a, b) => (b.length > a.length ? b : a));
 
 const tecnicos: Tecnico[] = [
   { id: 't1', nome: 'TEC. FULANO DE TAL', telefone: '69 90000-0001' },
@@ -35,21 +38,27 @@ function comercial(n: number): OrdemServico {
   }, `id-${n}`);
 }
 
-/** Ocorrência com todas as perguntas respondidas (o pior caso para o espaço da INFORMAÇÃO ADICIONAL). */
+/**
+ * Ocorrência com todas as perguntas respondidas (o pior caso para o espaço da INFORMAÇÃO ADICIONAL): a descrição mais
+ * comprida do banco de códigos, dispositivo, medidor novo e um relato, tudo em maiúsculas como o app grava.
+ */
 function ocorrenciaCompleta(n: number): OrdemServico {
   return finishedOS(`16438545${n}`, 'OCORRENCIA', '508', {
     horaIni: { kind: 'text', value: '08:15' },
     kmIni: { kind: 'text', value: '45210' },
-    tipo: { kind: 'text', value: 'Falta de energia' },
+    tipo: { kind: 'text', value: MAIOR_DESCRICAO },
     ditais: { kind: 'choice', choice: 'Sim' },
     kmFin: { kind: 'text', value: '45235' },
     clientePresente: { kind: 'choice', choice: 'Sim' },
     ramal: { kind: 'choice', choice: 'Sim' },
-    medidorInstNum: { kind: 'text', value: `N62${n}` },
-    leituraInst: { kind: 'text', value: '7788' },
+    dispositivo: { kind: 'text', value: 'TRANSFORMADOR E CHAVE FUSÍVEL' },
+    medidorInstNum: { kind: 'text', value: `UC62${n}` },
+    leituraInst: { kind: 'text', value: '15432' },
+    novoMedidor: { kind: 'choice', choice: 'Sim' },
+    novoMedidorNum: { kind: 'text', value: `N62${n}` },
+    novoLeitura: { kind: 'text', value: '7788' },
     horaFin: { kind: 'text', value: '09:40' },
-    // Como uma ocorrência da 1.4.17 convertida: as perguntas que saíram ficam no começo da caixa.
-    infoAdicional: { kind: 'text', value: 'Callback: Sim; Defeito: Fusível queimado; Disp.: Chave fusível; Alteração UC: Troca do disjuntor do padrão; Acesso difícil ao poste' },
+    infoAdicional: { kind: 'text', value: 'ACESSO DIFÍCIL AO POSTE, CHUVA FORTE E CACHORRO SOLTO NO QUINTAL DO CLIENTE' },
   }, `id-${n}`);
 }
 
@@ -95,7 +104,7 @@ describe('PDF do Espelho de Campo', () => {
       expect(text).toContain(s);
     }
     const emendado = flat(text);
-    for (const s of ['CÓDIGO', 'KM INICIAL', 'HORÁRIO INICIAL', 'HORÁRIO FINAL', 'KM FINAL', 'CLIENTE PRESENTE', 'INFORMAÇÃO ADICIONAL', 'Tipo: Ligação nova', 'Tipo: Falta de energia', 'Acesso difícil ao poste']) {
+    for (const s of ['CÓDIGO', 'KM INICIAL', 'HORÁRIO INICIAL', 'HORÁRIO FINAL', 'KM FINAL', 'CLIENTE PRESENTE', 'INFORMAÇÃO ADICIONAL', 'Tipo: Ligação nova', `Tipo: ${MAIOR_DESCRICAO}`, 'Disp.: TRANSFORMADOR E CHAVE FUSÍVEL', 'ACESSO DIFÍCIL AO POSTE']) {
       expect(emendado).toContain(s);
     }
     // CÓDIGO traz só o código do serviço: a descrição está em INFORMAÇÃO ADICIONAL.
@@ -112,9 +121,12 @@ describe('PDF do Espelho de Campo', () => {
     expect(text).not.toContain('TEC. BELTRANO');
   });
 
-  it('15 ocorrências com todas as perguntas respondidas cabem numa folha', () => {
-    const doc = buildSheetPdf(header, Array.from({ length: 15 }, (_, i) => ocorrenciaCompleta(i)), tecnicos);
-    expect(doc.getNumberOfPages()).toBe(1);
+  it('15 ocorrências com todas as perguntas respondidas cabem numa folha, com até 6 técnicos no rodapé', () => {
+    const seis = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, nome: `TEC. NUMERO ${i}`, telefone: `69 9000-000${i}` }));
+    for (const lista of [tecnicos, seis]) {
+      const doc = buildSheetPdf(header, Array.from({ length: 15 }, (_, i) => ocorrenciaCompleta(i)), lista);
+      expect(doc.getNumberOfPages()).toBe(1);
+    }
   });
 
   it('nada é cortado: textos longos quebram linha', () => {

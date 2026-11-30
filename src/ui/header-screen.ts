@@ -1,7 +1,7 @@
 import { ArrowRight, Trash2, Truck, UserCog, Users } from 'lucide';
 import { mesmaPessoa, todayISO } from '../domain/format';
-import { HEADER_FIELDS, type Eletricista, type ShiftHeader, type Tecnico } from '../domain/types';
-import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon, marcarFaltando, onEnter } from './dom';
+import { HEADER_FIELDS, type Eletricista, type RascunhoCabecalho, type ShiftHeader, type Tecnico } from '../domain/types';
+import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from './dom';
 import { closeModal, openModal, showToast } from './feedback';
 
 export interface HeaderScreenProps {
@@ -9,6 +9,10 @@ export interface HeaderScreenProps {
   editing: ShiftHeader | null;
   /** Último cabeçalho usado: preenche o novo turno automaticamente (a data vem do sistema; o líder começa em branco). */
   defaults: ShiftHeader | null;
+  /** O que já estava preenchido e não confirmado quando o app fechou (vale sobre `editing` e `defaults`). */
+  rascunho: RascunhoCabecalho | null;
+  /** A cada alteração, com tudo o que está na tela. */
+  onChange: (rascunho: RascunhoCabecalho) => void;
   /** Lista atual de técnicos: a tela não é redesenhada ao cadastrar/excluir (o que foi digitado fica). */
   getTecnicos: () => readonly Tecnico[];
   onAddTecnico: (nome: string, telefone: string) => void;
@@ -142,9 +146,11 @@ function manageLink(id: string, text: string, onClick: () => void): HTMLElement 
 
 export function headerScreen(p: HeaderScreenProps): HTMLElement {
   const init = p.editing;
-  const source = init ?? p.defaults;
-  // Correção do turno: mantém o líder escolhido. Turno novo: líder em branco, escolhido a cada turno.
-  const v = (k: keyof ShiftHeader) => (k === 'lider' && !init ? '' : (source?.[k] ?? ''));
+  // Rascunho de turno novo retomado em outro dia: a data volta a ser a de hoje.
+  const rascunho = p.rascunho && { ...p.rascunho.header, data: init || p.rascunho.dia === todayISO() ? p.rascunho.header.data : todayISO() };
+  const source = rascunho ?? init ?? p.defaults;
+  // Correção do turno e rascunho: mantém o líder escolhido. Turno novo: líder em branco, escolhido a cada turno.
+  const v = (k: keyof ShiftHeader) => (k === 'lider' && !init && !rascunho ? '' : (source?.[k] ?? ''));
   const form = h('form', { id: 'header-form', class: 'p-6 space-y-5', novalidate: true });
   const input = (k: keyof ShiftHeader) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
 
@@ -239,21 +245,16 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
   };
 
   // Solo ou dupla: solo esconde o Eletricista 2.
-  let dupla = !!v('nome2').trim();
+  let dupla = p.rascunho?.dupla ?? !!v('nome2').trim();
   const grupo2 = h('div');
   const modoBtns = (['Solo', 'Dupla'] as const).map((m) =>
-    h('button', { type: 'button', 'data-modo': m, class: `${BTN_CHOICE} flex-1 min-h-12 text-sm`, onClick: () => setDupla(m === 'Dupla') }, m),
+    h('button', { type: 'button', 'data-modo': m, class: `${BTN_CHOICE} flex-1 min-h-12 text-sm`, onClick: () => { setDupla(m === 'Dupla'); mudou(); } }, m),
   );
   const setDupla = (d: boolean) => {
     dupla = d;
     grupo2.classList.toggle('hidden', !d);
     fillEletricistas(); // na dupla, a lista de um fica sem quem está escolhido no outro
-    for (const b of modoBtns) {
-      const on = (b.dataset.modo === 'Dupla') === d;
-      b.setAttribute('aria-pressed', String(on));
-      for (const c of ESCOLHA_ON.split(' ')) b.classList.toggle(c, on);
-      for (const c of ESCOLHA_OFF.split(' ')) b.classList.toggle(c, !on);
-    }
+    for (const b of modoBtns) marcarEscolha(b, (b.dataset.modo === 'Dupla') === d);
   };
 
   // Nome na largura toda (nomes longos cabem no celular) e a matrícula na linha de baixo, em campo próprio.
@@ -282,7 +283,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       h(
         'div',
         { class: 'flex justify-end' },
-        manageLink('btn-eletricistas', 'Adicionar / excluir eletricistas', () => manageCadastro(eletricistasCadastro, fillEletricistas)),
+        manageLink('btn-eletricistas', 'Adicionar / excluir eletricistas', () => manageCadastro(eletricistasCadastro, () => { fillEletricistas(); mudou(); })),
       ),
     ),
     group(
@@ -299,7 +300,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       'div',
       { class: 'grid grid-cols-2 sm:grid-cols-3 gap-4' },
       // Turno novo: a data é sempre a de hoje (do sistema); na correção, a do turno.
-      field('data', 'Data *', { type: 'date', required: true, value: init?.data ?? todayISO() }, 'col-span-2 sm:col-span-1'),
+      field('data', 'Data *', { type: 'date', required: true, value: rascunho?.data ?? init?.data ?? todayISO() }, 'col-span-2 sm:col-span-1'),
       field('horaInicio', 'Início *', { type: 'time', required: true, value: v('horaInicio') }),
       field('horaFim', 'Fim *', { type: 'time', required: true, value: v('horaFim') }),
     ),
@@ -316,7 +317,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
         'div',
         { class: 'flex items-center justify-between gap-2' },
         h('label', { for: 'lider', class: 'lbl' }, 'Técnico líder responsável *'),
-        manageLink('btn-tecnicos', 'Adicionar / excluir técnicos', () => manageCadastro(tecnicosCadastro, () => fillLider(liderSelect.value))),
+        manageLink('btn-tecnicos', 'Adicionar / excluir técnicos', () => manageCadastro(tecnicosCadastro, () => { fillLider(liderSelect.value); mudou(); })),
       ),
       liderSelect,
     ),
@@ -330,11 +331,21 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
 
   setDupla(dupla); // monta as listas (com quem veio do turno anterior)
 
+  const campo = (k: keyof ShiftHeader) => (input(k) as HTMLInputElement | null)?.value.trim() ?? '';
+  /** O cabeçalho como está na tela. */
+  const naTela = (): ShiftHeader => {
+    const header = Object.fromEntries(HEADER_FIELDS.map((k) => [k, campo(k)])) as ShiftHeader;
+    const e1 = escolhido(1);
+    const e2 = dupla ? escolhido(2) : null;
+    return Object.assign(header, { nome1: e1?.nome ?? '', mat1: e1?.matricula ?? '', nome2: e2?.nome ?? '', mat2: e2?.matricula ?? '' });
+  };
+  const mudou = () => p.onChange({ dia: todayISO(), dupla, header: naTela() });
+  form.addEventListener('input', mudou);
+
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const e1 = escolhido(1);
     const e2 = dupla ? escolhido(2) : null;
-    const campo = (k: keyof ShiftHeader) => (input(k) as HTMLInputElement | null)?.value.trim() ?? '';
     // Tudo o que falta fica vermelho de uma vez; o aviso fala do primeiro problema.
     const faltas: [Element, string][] = [];
     if (!e1) faltas.push([eletSel[0]!, 'Escolha o Eletricista 1 (cadastre em "Adicionar / excluir eletricistas").']);
@@ -352,9 +363,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       faltas[0]![0].scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    const header = Object.fromEntries(HEADER_FIELDS.map((k) => [k, campo(k)])) as ShiftHeader;
-    Object.assign(header, { nome1: e1!.nome, mat1: e1!.matricula, nome2: e2?.nome ?? '', mat2: e2?.matricula ?? '' });
-    p.onSubmit(header);
+    p.onSubmit(naTela());
   });
 
   return h(

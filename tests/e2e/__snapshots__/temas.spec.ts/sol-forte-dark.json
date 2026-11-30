@@ -112,7 +112,7 @@
    "outlineStyle": "none",
    "textShadow": "none"
   },
-  "novaComercial": {
+  "novoServico": {
    "color": "rgb(255, 255, 255)",
    "backgroundColor": "rgb(29, 78, 216)",
    "backgroundImage": "none",
@@ -122,25 +122,9 @@
    "borderBottomColor": "rgb(255, 255, 255)",
    "borderBottomWidth": "0px",
    "borderTopLeftRadius": "12px",
-   "boxShadow": "none",
+   "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.52264 -0.0358278 -0.218894 / 0.2) 0px 10px 15px -3px, oklab(0.52264 -0.0358278 -0.218894 / 0.2) 0px 4px 6px -4px",
    "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
-   "fontWeight": "700",
-   "outlineStyle": "none",
-   "textShadow": "none"
-  },
-  "novaOcorrencia": {
-   "color": "rgb(255, 255, 255)",
-   "backgroundColor": "rgb(126, 34, 206)",
-   "backgroundImage": "none",
-   "borderTopColor": "rgb(255, 255, 255)",
-   "borderTopWidth": "0px",
-   "borderTopStyle": "solid",
-   "borderBottomColor": "rgb(255, 255, 255)",
-   "borderBottomWidth": "0px",
-   "borderTopLeftRadius": "12px",
-   "boxShadow": "none",
-   "fontFamily": "\"Inter Variable\", ui-sans-serif, system-ui, sans-serif",
-   "fontWeight": "700",
+   "fontWeight": "800",
    "outlineStyle": "none",
    "textShadow": "none"
   },

@@ -46,7 +46,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 ## Arquitetura
 
 - `src/domain/` é puro (sem DOM, sem storage) e é onde estão as regras:
-  - `catalog.ts`: a lista exata de perguntas de cada tipo, na ordem definida pelo dono (código do serviço é livre). Ids descritivos e
+  - `catalog.ts`: a lista exata de perguntas de cada tipo, na ordem definida pelo dono. Ids descritivos e
     estáveis (`kmIni`, `ditais`...): OSs salvas guardam respostas por id. `espelho: '<coluna>'` liga a resposta a uma
     coluna do PDF; sem coluna, vai para INFORMAÇÃO ADICIONAL com o rótulo `short`. O número da OS não é pergunta: fica
     em `osNumber` (campo do topo da tela; vazio = S/N).
@@ -55,20 +55,27 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` = pergunta
     de controle que não vai para INFORMAÇÃO ADICIONAL. Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
-  - `ordem.ts`: regras da OS como funções puras. `startDraft` (OS nova), `createOS` ("Salvar OS") e `applyEdit`
-    (lápis) passam pelas mesmas regras (código, DITAIS). `finalize` normaliza respostas vazias
+  - `servicos.ts`: banco de códigos por tipo (POP 006, páginas 21 a 25; o PDF fica só na máquina: `/*.pdf` no
+    .gitignore, documento controlado da Energisa). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
+    só troca texto vazio ou o que o código anterior preencheu; código fora da tabela continua valendo (o código do serviço é livre).
+  - `ordem.ts`: regras da OS como funções puras. `startDraft` (OS nova, `serviceType` null até escolher Comercial/Ocorrência), `createOS` ("Salvar OS") e `applyEdit`
+    (lápis) passam pelas mesmas regras (tipo, código, DITAIS). `finalize` normaliza respostas vazias
     (e escondidas) para `skipped`. `isUnchanged` decide se Cancelar confirma.
   - `espelho.ts`: linhas do PDF a partir do catálogo (coluna CÓDIGO = código do serviço).
 - `src/espelho.ts`: espelho do estado no IndexedDB, gravado com `durability: 'strict'`. Cada `saveData` grava o JSON
-  e um número (`ferracine_prod:v3:seq`) no localStorage e o par {seq, json} no espelho; ao abrir, se o espelho tiver
-  número maior (o Chrome grava o localStorage em disco com atraso e o Android pode matar o app), o app adota o espelho
-  (`montarDados`) e regrava.
+  e um número (`ferracine_prod:v3:seq`) no localStorage e o par {seq, json} no espelho (mesmo se o localStorage
+  recusar). O `main.ts` lê o espelho ANTES de abrir o app (espera no máximo 4 s) e o `loadData(store, espelho)` adota
+  o mais novo (o Chrome grava o localStorage em disco com atraso e o Android pode matar o app) ou o que estiver legível.
+  Nada pode gravar antes dessa leitura: passaria por cima do espelho.
+- Nada do que está sendo preenchido fica só em memória: OS nova (`draft`), lápis (`edicao`) e tela do cabeçalho
+  (`rascunhoCabecalho`) são gravados a cada tecla (sem redesenhar) e o app reabre na mesma tela. Rascunho de cabeçalho de
+  outro dia volta com a data de hoje. Encerrar, cancelar turno e reabrir folha limpam os três (`limparRascunhos`).
 - Voltar do sistema: uma entrada extra no `history` enquanto há tela de OS, correção de cabeçalho ou janela aberta
   (`trapsBack`); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
   MainActivity chama `window.ferracineBack()` antes (fecha a janela).
 - `src/storage.ts`: um JSON `AppData` versão 3 em `ferracine_prod:v3`: cabeçalho, OSs, rascunho da OS nova (`draft`),
   `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
-  `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
+  `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
   `tecnicosDaReaberta`. `loadData`/`montarDados`: lê, monta tudo pelos **esquemas** e **grava já no formato atual** se
   mudou; dado ilegível não é sobrescrito. Não há conversão de versões antigas (o app ainda não está em produção: as
   conversões até a 1.4.17 saíram na 1.4.21). Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
@@ -81,9 +88,10 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo).
 - `src/app.ts`: controlador. Tela derivada do estado (`editingHeader`/sem header → cabeçalho; `editing` → edição;
   `draft` → OS nova; senão painel). OS nova e edição usam a mesma `osScreen` (`src/ui/os-screen.ts`); a OS nova
-  grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão por tipo, "Nova Comercial" (`btn('primary')`, `#btn-new-comercial`) e "Nova Ocorrência" (`btn('accent')`, `#btn-new-ocorrencia`):
-  abre a tela da OS em branco (`startDraft(tipo)`, código vazio; no topo, número e, abaixo,
-  código, digitados). Erro de regra rola até o campo
+  grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão
+  só, "Novo serviço" (`#btn-new-servico`): abre a tela da OS em branco (`startDraft()`), onde se escolhe o tipo
+  (`[data-tipo]`, `marcarEscolha`); sem tipo, número, código, perguntas e Salvar ficam escondidos. O lápis também troca
+  o tipo. Erro de regra rola até o campo
   (`data-field`) e o foca.
   Toda mutação passa por `update()`, que persiste e re-renderiza. Na tela da OS, uma entrada extra no `history` faz
   o voltar do Android agir como o Cancelar da tela.
@@ -162,7 +170,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - Rodapé: "© Ferracine Prod" (dono do app/repositório), versão e "Procurar atualização".
 - `src/pdf.ts`: jsPDF 4 + `autoTable(doc, opts)` (jspdf-autotable 5). Segue `design/ex_pdf.jpeg` (A4 paisagem, preto
   e branco, 15 linhas, 13 colunas somando 281 mm); logo, ITEM vertical, quadradinhos SIM/NÃO de cliente presente,
-  produção total e técnicos (3 por linha) são desenhados em `didDrawCell`. Nenhuma célula corta texto; o rodapé
+  produção total e técnicos (3 por linha) são desenhados em `didDrawCell`. INFORMAÇÃO ADICIONAL sai a 6 pt e, quando passaria de 2 linhas, a 5,5 pt (3 linhas cabem na altura normal). Nenhuma célula corta texto; o rodapé
   usa `pageBreak: 'avoid'`. Logo e identificação só na 1ª folha (com dois cabeçalhos parecia
   outro arquivo); acima de 15 OSs, cada 15 abrem uma folha só com a tabela (títulos repetidos, ITEM contínuo);
   técnicos/produção só na última; data, equipe e "FOLHA n/N" embaixo de toda folha (`rodapePaginas`). Testes travam: 15 OSs completas numa folha. Importado sob demanda em `app.ts`.
