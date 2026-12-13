@@ -1,0 +1,18 @@
+{
+  "id": "producao",
+  "nome": "Folha de Produção",
+  "descricao": "OSs do turno e o Espelho de Campo em PDF.",
+  "dono": "Ferracine Prod",
+  "ordem": 1,
+  "cascaMin": "1.0.0",
+  "repo": "Ferracine/Ferracine_Prod",
+  "porta": 4173,
+  "temaAntigo": "ferracine_prod",
+  "android": {
+    "pacote": "br.ferracine.prod",
+    "rotulo": "Folha de Produção",
+    "apk": "FerracineProd",
+    "chave": "FERRACINE_PROD",
+    "gps": true
+  }
+}

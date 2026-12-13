@@ -1,8 +1,11 @@
+import type { KeyValueStore } from 'kit-campo/armazem';
 import { describe, expect, it } from 'vitest';
 import { formatDateBR, formatHorario, mesmaPessoa, osLabel, sheetFileName, sheetLabel, todayISO } from '../../src/domain/format';
 import type { AppData } from '../../src/domain/types';
-import { espelhoMaisNovo } from '../../src/espelho';
-import { cancelarDados, emptyData, encerrarDados, type KeyValueStore, lerSeq, SEQ_KEY, loadData, pushSheet, reabrirDados, removerFolha, saveData, STORAGE_KEY } from '../../src/storage';
+import { espelhoMaisNovo } from 'kit-campo/espelho';
+import { cancelarDados, emptyData, encerrarDados, lerSeq, loadData, pushSheet, reabrirDados, removerFolha, saveData, STORAGE_KEY } from '../../src/storage';
+
+const SEQ_KEY = `${STORAGE_KEY}:seq`;
 import { startDraft } from '../../src/domain/ordem';
 import { baseHeader as header, finishedOS } from './fixtures';
 

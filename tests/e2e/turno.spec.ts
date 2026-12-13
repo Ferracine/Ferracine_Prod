@@ -1,4 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ponte, separado } from 'kit-campo/e2e';
+
+/** O APK separado da Folha de Produção. */
+const APK = separado('producao');
 
 /** Cadastra um técnico pela janela "Adicionar / excluir técnicos" do cabeçalho. */
 async function cadastrarTecnico(page: Page, nome: string, telefone: string) {
@@ -121,7 +125,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await page.locator('#btn-finish').click();
   await expect(page.locator('#screen-header')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('Produção encerrada');
-  await expect(page.getByRole('dialog').getByTestId('last-sheet')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByTestId('registro')).toHaveCount(1);
   await page.waitForTimeout(500);
   expect(baixou).toBe(false);
   const hojeBR = await page.evaluate(() => new Date().toLocaleDateString('pt-BR').replaceAll('/', '-'));
@@ -137,18 +141,18 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   });
   await expect(page.getByLabel('Data *')).toHaveValue(hoje);
   await expect(page.getByLabel('Técnico líder responsável')).toHaveValue('');
-  await expect(page.getByTestId('last-sheet')).toContainText('2 OSs');
+  await expect(page.getByTestId('registro')).toContainText('2 OSs');
   // Até baixar, a folha avisa "PDF não baixado"; baixar tira o aviso.
-  await expect(page.getByTestId('last-sheet')).toContainText('PDF não baixado');
+  await expect(page.getByTestId('registro')).toContainText('PDF não baixado');
   // Abrir é só ver: o aviso continua.
   const aba = page.context().waitForEvent('page');
-  await page.getByTestId('last-sheet').getByRole('button', { name: 'Abrir PDF' }).click();
+  await page.getByTestId('registro').getByRole('button', { name: 'Abrir PDF' }).click();
   await (await aba).close();
-  await expect(page.getByTestId('last-sheet')).toContainText('PDF não baixado');
+  await expect(page.getByTestId('registro')).toContainText('PDF não baixado');
   const last = page.waitForEvent('download');
-  await page.getByTestId('last-sheet').getByRole('button', { name: 'Baixar PDF' }).click();
+  await page.getByTestId('registro').getByRole('button', { name: 'Baixar PDF' }).click();
   expect((await last).suggestedFilename()).toBe(`JOAO_DA_SILVA_${hojeBR}_2_servicos.pdf`);
-  await expect(page.getByTestId('last-sheet')).not.toContainText('PDF não baixado');
+  await expect(page.getByTestId('registro')).not.toContainText('PDF não baixado');
 });
 
 test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro, e então aparecem as perguntas', async ({ page }) => {
@@ -397,13 +401,13 @@ test('UTM: espera uma leitura boa; sem permissão avisa; não salva no meio da b
 });
 
 test('UTM no APK: localização desligada avisa na hora e permissão negada oferece as configurações do Android', async ({ page }) => {
+  await ponte(page, APK);
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
     w.ligada = false;
-    w.FerracineAndroid = { setSystemBars: () => undefined, isLocationEnabled: () => w.ligada, openSettings: (q: string) => (w.tela = q) };
+    Object.assign(window.FerramentasAndroid!, { setSystemBars: () => undefined, isLocationEnabled: () => w.ligada, openSettings: (q: string) => (w.tela = q) });
     Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: (_: unknown, erro: PositionErrorCallback) => (erro({ code: 1 } as GeolocationPositionError), 1), clearWatch: () => undefined } });
   });
-  await page.route('https://api.github.com/**', (route) => route.abort());
   const tela = () => page.evaluate(() => (window as unknown as { tela?: string }).tela);
   await iniciarTurno(page);
   await novaOS(page, 'ocorrencia', '508', '1');
@@ -459,13 +463,13 @@ test('OS nova: digitar só o código e cancelar pede confirmação', async ({ pa
   await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
 });
 
-test('voltar do Android com uma janela aberta fecha a janela (o APK chama window.ferracineBack antes)', async ({ page }) => {
+test('voltar do Android com uma janela aberta fecha a janela (o APK chama window.ferramentasBack antes)', async ({ page }) => {
   await iniciarTurno(page);
-  expect(await page.evaluate(() => window.ferracineBack?.())).toBe(false);
+  expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(false);
   await novaOS(page, 'comercial', '28', '77');
   await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
-  expect(await page.evaluate(() => window.ferracineBack?.())).toBe(true);
+  expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#os-number')).toHaveValue('77');
 });
@@ -536,7 +540,7 @@ test('encerrar com pendência (nenhuma OS ou OS S/N): pergunta antes; "Voltar e 
   await expect(page.getByRole('dialog')).toContainText('1 OS está sem número (S/N)');
   await page.getByRole('button', { name: 'Encerrar mesmo assim' }).click();
   await expect(page.locator('#screen-header')).toBeVisible();
-  await expect(page.getByTestId('last-sheet')).toContainText('1 OS');
+  await expect(page.getByTestId('registro')).toContainText('1 OS');
 });
 
 test('número repetido pede confirmação (OS nova e edição)', async ({ page }) => {
@@ -590,7 +594,7 @@ test('recarregar no meio da OS não deixa um "voltar" morto no histórico', asyn
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
   await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click(); // nada preenchido: volta direto
   await expect(page.locator('#screen-dashboard')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => history.state?.ferracineBackTrap ?? false)).toBe(false);
+  await expect.poll(() => page.evaluate(() => history.state?.prendeVoltar ?? false)).toBe(false);
 });
 
 test('avisos rápidos: sem borda e centralizados sobre o app também no computador', async ({ page }) => {
@@ -701,7 +705,6 @@ test('OS salva sem a resposta dos DITAIS: selo "falta DITAIS", aviso no PDF e o 
     const os = { id: 'velha', osNumber: '77', serviceType: 'COMERCIAL', serviceCode: '28', answers: { tipo: { kind: 'text', value: 'RELIGA' } }, registradaEm: '2026-11-20T10:00:00.000Z' };
     localStorage.setItem('ferracine_prod:v3', JSON.stringify({ version: 3, header: h, ordens: [os], draft: null, sheets: [], lastHeader: h, tecnicos: [], eletricistas: [] }));
   });
-  await page.route('https://api.github.com/**', (route) => route.abort());
   await page.goto('/');
   await expect(page.getByTestId('os-item')).toContainText('falta DITAIS');
   await page.locator('#btn-finish').click();
@@ -748,21 +751,19 @@ test('cadastrar o eletricista do turno anterior mantém ele escolhido (agora pel
 
 test('aviso "Salvo em Downloads" com nome de arquivo comprido não vaza para fora do aviso', async ({ page }) => {
   const nome = 'CARLOS_ALBERTO_NUNES_DIEGO_MARTINS_COSTA_21-11-2026_30_servicos (1).pdf';
+  await ponte(page, APK);
   // APK simulado: o Android salvou com outro nome (" (1)"), e o aviso mostra o nome que ficou em Downloads.
   await page.addInitScript((salvo) => {
-    (window as unknown as Record<string, unknown>).FerracineAndroid = {
+    Object.assign(window.FerramentasAndroid!, {
       saveFile: () => `salvo:${salvo}`,
       openFile: () => '',
       shareFile: () => '',
-      setSystemBars: () => undefined,
-      installUpdate: () => '',
-    };
+    });
   }, nome);
-  await page.route('https://api.github.com/**', (route) => route.abort());
   await iniciarTurno(page);
   await page.locator('#btn-finish').click();
   await page.getByRole('button', { name: 'Encerrar mesmo assim' }).click();
-  await page.getByTestId('last-sheet').first().getByRole('button', { name: 'Baixar PDF' }).click(); // só baixa ao pedir
+  await page.getByTestId('registro').first().getByRole('button', { name: 'Baixar PDF' }).click(); // só baixa ao pedir
   const aviso = page.getByRole('status').filter({ hasText: nome });
   await expect(aviso).toBeVisible();
   expect(await aviso.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -804,7 +805,6 @@ test('encerrar avisa quando uma folha não baixada vai sair do histórico (só 4
     const os = { id: 'a', osNumber: '1', serviceType: 'COMERCIAL', serviceCode: '28', answers: { ditais: { kind: 'choice', choice: 'Não' } }, registradaEm: 'x' };
     localStorage.setItem('ferracine_prod:v3', JSON.stringify({ version: 3, header: h('ATUAL'), ordens: [os], draft: null, sheets, lastHeader: h('ATUAL'), tecnicos: [{ id: 't1', nome: 'TEC', telefone: '1' }], eletricistas: [] }));
   });
-  await page.route('https://api.github.com/**', (route) => route.abort());
   await page.goto('/');
   await page.locator('#btn-finish').click();
   await expect(page.getByRole('dialog')).toContainText('TURNO 1');
@@ -829,13 +829,13 @@ test('histórico: guarda as 4 últimas folhas encerradas, a mais recente primeir
   await page.getByRole('button', { name: 'Encerrar mesmo assim' }).click();
   // Ao encerrar, só a produção encerrada; as outras ficam no histórico do topo.
   await expect(page.getByRole('dialog')).toContainText('Produção encerrada');
-  await expect(page.getByRole('dialog').getByTestId('last-sheet')).toHaveText([/TURNO 5/]);
+  await expect(page.getByRole('dialog').getByTestId('registro')).toHaveText([/TURNO 5/]);
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
   // A tela do cabeçalho não mostra o histórico: só o ícone do topo.
-  await expect(page.getByTestId('last-sheet')).toHaveCount(0);
+  await expect(page.getByTestId('registro')).toHaveCount(0);
   await page.locator('#historico-toggle').click();
 
-  const folhas = page.getByRole('dialog').getByTestId('last-sheet');
+  const folhas = page.getByRole('dialog').getByTestId('registro');
   await expect(folhas).toHaveText([/TURNO 5/, /TURNO 4/, /TURNO 3/, /TURNO 2/]); // o turno 1 saiu
   // Cada folha baixa o próprio PDF.
   const download = page.waitForEvent('download');
@@ -878,7 +878,7 @@ test('histórico: baixar, abrir, excluir e editar (reabre como turno e volta ao 
   await salvar(page);
   await page.locator('#btn-finish').click(); // sem pendência: encerra direto
   await expect(page.locator('#screen-header')).toBeVisible();
-  const folha = page.getByTestId('last-sheet').first();
+  const folha = page.getByTestId('registro').first();
   await expect(folha).toContainText('1 OS');
 
   // Baixar e abrir o PDF de novo.
@@ -903,15 +903,15 @@ test('histórico: baixar, abrir, excluir e editar (reabre como turno e volta ao 
   await novaOS(page, 'ocorrencia', '508', '222');
   await salvar(page);
   await page.locator('#btn-finish').click();
-  await expect(page.getByTestId('last-sheet')).toHaveCount(1);
-  await expect(page.getByTestId('last-sheet').first()).toContainText('2 OSs');
+  await expect(page.getByTestId('registro')).toHaveCount(1);
+  await expect(page.getByTestId('registro').first()).toContainText('2 OSs');
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
 
   // Botão do topo: a mesma lista; Editar desativado com turno aberto. (Turno novo já vem com a equipe; só o líder.)
   await page.locator('#lider').selectOption({ label: 'TEC. LIDER - 69 90000-0000' });
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
   await page.locator('#historico-toggle').click();
-  await expect(page.getByRole('dialog').getByTestId('last-sheet')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByTestId('registro')).toHaveCount(1);
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Editar', exact: true })).toBeDisabled();
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
 
@@ -936,10 +936,10 @@ test('excluir uma folha pelo histórico do topo não apaga o que já foi digitad
   await page.goto('/');
   await page.getByLabel('Equipe', { exact: true }).fill('DIGITADO');
   await page.locator('#historico-toggle').click();
-  await page.getByTestId('last-sheet').first().getByRole('button', { name: 'Excluir', exact: true }).click();
+  await page.getByTestId('registro').first().getByRole('button', { name: 'Excluir', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
-  await expect(page.getByTestId('last-sheet')).toHaveCount(1);
-  await expect(page.getByTestId('last-sheet')).toContainText('TURNO B');
+  await expect(page.getByTestId('registro')).toHaveCount(1);
+  await expect(page.getByTestId('registro')).toContainText('TURNO B');
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(page.getByLabel('Equipe', { exact: true })).toHaveValue('DIGITADO');
 });
@@ -966,7 +966,7 @@ test('temas Windows: Cancelar turno mantém o texto vermelho do esquema ao lado 
   await iniciarTurno(page);
   const cor = (sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).color);
   for (const [estilo, perigo] of [['win98', 'rgb(128, 0, 0)'], ['xp', 'rgb(176, 38, 11)'], ['win10', 'rgb(158, 4, 0)']] as const) {
-    await page.evaluate((e) => localStorage.setItem('ferracine_prod:estilo', e), estilo);
+    await page.evaluate((e) => localStorage.setItem('ferramentas:estilo', e), estilo);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-estilo', estilo);
     expect(await cor('#btn-cancel-turno')).toBe(perigo);
@@ -1005,8 +1005,8 @@ test('cancelar turno: pede confirmação, descarta sem ir ao histórico; folha r
   await expect(page.getByRole('dialog')).toContainText('volta ao histórico como estava');
   await page.getByRole('button', { name: 'Sim, cancelar turno' }).click();
   await page.locator('#historico-toggle').click();
-  await expect(page.getByRole('dialog').getByTestId('last-sheet')).toHaveCount(1);
-  await expect(page.getByRole('dialog').getByTestId('last-sheet')).toContainText('1 OS');
+  await expect(page.getByRole('dialog').getByTestId('registro')).toHaveCount(1);
+  await expect(page.getByRole('dialog').getByTestId('registro')).toContainText('1 OS');
 });
 
 test('tema claro e escuro: alterna e fica salvo', async ({ page }) => {
@@ -1075,12 +1075,12 @@ test('temas: tema desconhecido ou removido (ex.: o Windows 3.1) volta ao padrão
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('semeado')) {
       sessionStorage.setItem('semeado', '1');
-      localStorage.setItem('ferracine_prod:estilo', 'win31');
+      localStorage.setItem('ferramentas:estilo', 'win31');
     }
   });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-estilo', 'moderno');
-  expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:estilo'))).toBe('moderno');
+  expect(await page.evaluate(() => localStorage.getItem('ferramentas:estilo'))).toBe('moderno');
 });
 
 test('localStorage perdeu o último passo (app morto antes de gravar em disco): o espelho do IndexedDB devolve', async ({ page }) => {
@@ -1218,7 +1218,7 @@ test('encerrar salva a folha na hora: mesmo com o app morto e o localStorage apa
   });
   await page.reload();
   await page.locator('#historico-toggle').click();
-  const folha = page.getByRole('dialog').getByTestId('last-sheet');
+  const folha = page.getByRole('dialog').getByTestId('registro');
   await expect(folha).toContainText('1 OS');
   await expect(folha).toContainText('PDF não baixado');
   const download = page.waitForEvent('download');
@@ -1233,7 +1233,7 @@ test('voltar do Android na correção do cabeçalho cancela a correção (não f
   await page.goBack();
   await expect(page.locator('#screen-dashboard')).toBeVisible();
   await expect(page.getByTestId('header-info')).toContainText('PVH-01');
-  await expect.poll(() => page.evaluate(() => history.state?.ferracineBackTrap ?? false)).toBe(false);
+  await expect.poll(() => page.evaluate(() => history.state?.prendeVoltar ?? false)).toBe(false);
 });
 
 test('salvar a OS e abrir outra na hora: a nova continua aberta (o voltar atrasado da anterior não a cancela)', async ({ page }) => {

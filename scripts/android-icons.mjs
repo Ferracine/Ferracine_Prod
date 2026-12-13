@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const src = fileURLToPath(new URL('../public/icon.png', import.meta.url));
-const res = fileURLToPath(new URL('../android/app/src/main/res/', import.meta.url));
+const res = fileURLToPath(new URL('../res/', import.meta.url));
 
 // Ícone clássico (48dp) e camada da frente do ícone adaptativo (108dp, com a figura nos 66% centrais).
 // A prancheta (sem o lápis) está centralizada no public/icon.png: o lápis sobra para a direita.
@@ -40,4 +40,4 @@ const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 mkdirSync(`${res}mipmap-anydpi-v26/`, { recursive: true });
 writeFileSync(`${res}mipmap-anydpi-v26/ic_launcher.xml`, adaptive);
 writeFileSync(`${res}mipmap-anydpi-v26/ic_launcher_round.xml`, adaptive);
-console.log('Ícones do APK gerados em android/app/src/main/res/mipmap-*');
+console.log('Ícones do APK gerados em res/mipmap-*');

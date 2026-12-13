@@ -3,7 +3,7 @@ import { SERVICE_LABEL } from '../domain/catalog';
 import { formatDateBR, formatHorario, orDash, osLabel, plural } from '../domain/format';
 import type { OrdemServico, ServiceType, ShiftHeader } from '../domain/types';
 import { answerRows, faltaObrigatoria } from '../domain/ordem';
-import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from './dom';
+import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from 'kit-campo/dom';
 
 export interface DashboardProps {
   header: ShiftHeader;

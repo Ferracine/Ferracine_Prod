@@ -7,6 +7,16 @@ de Campo (Energisa). Roda como PWA (GitHub Pages) e como APK Android (WebView co
 amigo do Bruno (prefixo `Ferracine_`); textos do app, docs e commits em pt-BR. Uso real é no celular, em campo,
 muitas vezes sem sinal: toda mudança tem de continuar funcionando offline.
 
+**Este repositório é a origem da Folha de Produção**: daqui saem o PWA, o APK separado e o módulo do hub Ferramentas de
+Campo (`../s_HFC_App`), que lê a última Release daqui. Só o que é da Folha fica em `src/`. Botões (`dom`), janelas e avisos
+(`feedback`), temas (`theme`, `styles.css`), `espelho`, `armazem`, `esquema`, `historico`, `voltar`, `platform`, `update` e o projeto
+Android vêm do pacote `kit-campo` (`vendor/`), cuja origem é `../s_HFC_App/kit`: mude lá e rode `pnpm kit:enviar producao` no
+hub. Nos textos abaixo, esses arquivos são os de `kit/web/`.
+
+O que muda conforme o lugar (`noHub`, de `kit-campo/platform`): no hub, as chaves são `ferramentas:producao:*` e o topo só tem os
+três botões; no APK separado e no navegador, as chaves são as de sempre (`ferracine_prod:*`) e o topo leva logo e nome
+(`mostrarMarca`, `marca.css`). `tests/e2e/onde-roda.spec.ts` confere os três.
+
 ## Comandos
 
 ```bash
@@ -17,13 +27,12 @@ pnpm test              # Vitest, só tests/unit (ambiente node, sem DOM)
 pnpm test ordem        # um arquivo: filtre pelo nome; passar o caminho completo no Git Bash quebra o Vitest
 pnpm build             # dist/ + service worker (vite-plugin-pwa, generateSW)
 pnpm test:e2e          # Playwright contra o build (pnpm preview :4173), Chrome instalado, viewport Pixel 7
-pnpm test:android      # testes Kotlin (regras do atualizador, android/app/src/test), JDK 17 de C:\dev
-pnpm check             # lint + test + test:android + build + e2e (inclui temas.spec e acessibilidade.spec): rode antes de commitar
-pnpm apk               # build web + APK release assinado em release/FerracineProd-<versão>.apk (scripts/apk.mjs)
-pnpm release           # só no main e com a árvore limpa: sobe a versão, pnpm check, APK, commit do package.json, push e Release
-pnpm logo              # regenera src/assets/energisa-pdf.png (logo do PDF) a partir de src/assets/energisa.svg
-pnpm icons             # regenera favicon/ícones do PWA a partir de public/icon.png (prancheta)
-pnpm android:icons     # regenera os mipmaps do APK a partir de public/icon.png
+pnpm check             # lint + test + build + e2e (inclui temas.spec e acessibilidade.spec): rode antes de commitar
+pnpm apk               # build web + APK release assinado em release/FerracineProd-<versão>.apk (kit apk)
+pnpm exec kit publicacao  # depois do apk: o módulo do hub e o publicacao.json assinado
+pnpm release           # só no main e com a árvore limpa: sobe a versão, pnpm check, APK, publicação, commit, push e Release
+pnpm icons             # regenera favicon/ícones do PWA a partir de public/icon.png (prancheta) e o ícone do hub (design/icone.png)
+pnpm android:icons     # regenera res/mipmap-* (ícones do APK) a partir de public/icon.png
 ```
 
 O e2e usa o build de produção: depois de mudar `src/`, rode `pnpm build` antes de `pnpm test:e2e`.
@@ -35,7 +44,7 @@ de sistema): mudança de tema de propósito → `pnpm test:e2e temas --update-sn
 APK: JDK 17 em `C:\dev\jdk-17.0.2` (o script usa se `JAVA_HOME` não estiver definido) e SDK em
 `android/local.properties` (`C:/Users/conta/AppData/Local/Android/Sdk`, plataforma 35; não vai para o git).
 Assinatura: `C:\dev\.secrets\ferracine-prod-release.jks` + `FERRACINE_PROD_KEYSTORE_FILE/_PASSWORD`,
-`FERRACINE_PROD_KEY_ALIAS/_PASSWORD` no `C:\dev\.env` (lidos pelo `android/app/build.gradle.kts`). Perder a chave
+`FERRACINE_PROD_KEY_ALIAS/_PASSWORD` no `C:\dev\.env` (lidos pelo Gradle do kit). Perder a chave
 impede atualizar o app instalado. A versão do APK é a do `package.json` (versionCode = major·10000 + minor·100 + patch).
 
 Teste no Galaxy A23 (print antes de cada toque): APK com `adb -s RX8TA06NC3W install -r release/FerracineProd-*.apk`;
@@ -72,7 +81,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     (lápis) passam pelas mesmas regras (tipo, código, DITAIS). `finalize` normaliza respostas vazias
     (e escondidas) para `skipped`. `isUnchanged` decide se Cancelar confirma.
   - `espelho.ts`: linhas do PDF a partir do catálogo (coluna CÓDIGO = código do serviço).
-- `src/espelho.ts`: espelho do estado no IndexedDB, gravado com `durability: 'strict'`. Cada `saveData` grava o JSON
+- `espelho` (kit): espelho do estado no IndexedDB, gravado com `durability: 'strict'`. Cada `saveData` grava o JSON
   e um número (`ferracine_prod:v3:seq`) no localStorage e o par {seq, json} no espelho (mesmo se o localStorage
   recusar). O `main.ts` lê o espelho ANTES de abrir o app (espera no máximo 4 s) e o `loadData(store, espelho)` adota
   o mais novo (o Chrome grava o localStorage em disco com atraso e o Android pode matar o app) ou o que estiver legível.
@@ -82,7 +91,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   outro dia volta com a data de hoje. Encerrar, cancelar turno e reabrir folha limpam os três (`limparRascunhos`).
 - Voltar do sistema: uma entrada extra no `history` enquanto há tela de OS, correção de cabeçalho ou janela aberta
   (`trapsBack`); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
-  MainActivity chama `window.ferracineBack()` antes (fecha a janela).
+  MainActivity chama `window.ferramentasBack()` antes (fecha a janela).
 - `src/storage.ts`: um JSON `AppData` versão 3 em `ferracine_prod:v3`: cabeçalho, OSs, rascunho da OS nova (`draft`),
   `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
   `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
@@ -105,14 +114,14 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   (`data-field`) e o foca.
   Toda mutação passa por `update()`, que persiste e re-renderiza. Na tela da OS, uma entrada extra no `history` faz
   o voltar do Android agir como o Cancelar da tela.
-- `src/platform.ts`: ponte com o APK (`window.FerracineAndroid`). Na WebView não há download de blob, nova aba nem
-  `navigator.share`: o PDF vai em base64 com o tipo (`mime`) para `FerracineBridge.kt`
+- `platform` (kit): ponte com o APK (`window.FerramentasAndroid`). Na WebView não há download de blob, nova aba nem
+  `navigator.share`: o PDF vai em base64 com o tipo (`mime`) para `Ponte.kt`
   (`saveFile`/`openFile`/`shareFile`). No navegador a ponte não existe.
 - Fim do turno (`app.ts`): "Encerrar turno" (`encerrarTurno` → `encerrar`) encerra num toque, sem gerar nem baixar o
   PDF (ele é montado só quando pedido no histórico: Baixar/Abrir/Compartilhar, `deliverSheet`); só
   pergunta antes se houver pendência (nenhuma OS, S/N, `faltaObrigatoria`). Ao encerrar, a janela "Produção
-  encerrada" mostra só a folha encerrada (`abrirFolhas` com uma lista de uma folha). Histórico (`src/ui/folhas.ts`,
-  `listaFolhas`): só na janela do botão `#historico-toggle` do topo (a tela do cabeçalho não mostra mais o cartão);
+  encerrada" mostra só a folha encerrada (`abrirFolhas` com uma lista de uma folha). Histórico (`criarHistorico`,
+  do kit): só na janela do botão `#historico-toggle` do topo (a tela do cabeçalho não mostra mais o cartão);
   ações Baixar/Abrir/Compartilhar/Editar/Excluir. **Editar** (`reabrirFolha`) devolve a folha ao turno aberto
   (cabeçalho e OSs) e a tira de `sheets`, guardando a original em `AppData.reaberta` (gravada: sobrevive ao app
   fechar no meio da correção) e os técnicos que ela devolveu ao cadastro em `tecnicosDaReaberta`; só sem turno
@@ -124,14 +133,10 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   planilha: o app só gera PDF.
 - Campo que falta: `marcarFaltando(el)` (dom.ts) põe `.faltando` (borda vermelha, styles.css) até a pessoa mexer;
   usado no cabeçalho, no cadastro e na OS (`showRuleError`).
-- Atualização do APK: `src/update.ts` consulta `releases/latest` da API do GitHub (CORS liberado; a cada abertura e,
-  ao voltar para o app, se a última consulta foi há mais de 1 h; se o GitHub recusou por limite, espera 1 h), `src/domain/update.ts` decide (tag `vX.Y.Z` maior
-  que `__APP_VERSION__` + asset `FerracineProd-X.Y.Z.apk` de `.../releases/download/`) e mostra o aviso
-  `#update-banner` (no topo quando achado sozinho; no rodapé, com "Procurando..." no botão, quando achado pelo
-  "Procurar atualização"). "Atualizar" chama `installUpdate(url)` da ponte: `Updater.kt` confere o mesmo prefixo, baixa em
-  `cache/update/`, confere pacote e versionCode maiores, pede "Instalar apps desconhecidos" (Android 8+, retoma no
-  `onResume`) e abre o instalador; o andamento volta pelo evento `ferracine-update`. `__APP_VERSION__` vem do
-  `package.json` (define do vite.config.ts), a mesma versão do APK. Só no APK: no navegador o service worker atualiza.
+- Atualização do APK: `update` do kit lê `releases/latest/download/publicacao.json` deste repositório (assinado; a cada
+  abertura, no máximo uma vez por hora, e no botão do rodapé) e mostra o aviso `#update-banner`. "Atualizar" baixa o APK,
+  confere tamanho, SHA-256, pacote e versão e abre o instalador. As versões até a 1.4.24 procuram pela API do GitHub a tag
+  `vX.Y.Z` com o `FerracineProd-X.Y.Z.apk`: mantenha a tag e o nome. No navegador quem atualiza é o service worker.
 - Cabeçalho (`header-screen.ts`): Eletricista 1 e 2 são listas dos cadastrados (só o nome; a matrícula aparece no
   campo só leitura ao lado, `#matricula1/2`; nome repetido mostra a matrícula na opção), como o técnico líder; a janela de cadastro (`manageCadastro`) é a mesma para técnicos e eletricistas. Solo esconde o Eletricista 2.
   Quem estava no cabeçalho e não está mais no cadastro aparece como opção "anterior" (não se perde na correção).
@@ -156,8 +161,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   `.sobre-app` (texto direto sobre o fundo do app, cor `--sobre-app`). Família de botão: `btn()` põe
   `btn-moldura` nos tons com moldura (todos menos `ghost` e `fechar`); os temas desenham a face em `.btn-moldura`,
   sem exclusões. O botão padrão usa `.btn.btn-primary` (senão o botão comum vence pela especificidade).
-- Aparência em dois eixos (`src/theme.ts` + script no `<head>` do index.html, que aplica antes da pintura): **estilo**
-  `data-estilo` (chave `ferracine_prod:estilo`) e **claro/escuro** `data-theme` (chave `ferracine_prod:theme`; sem
+- Aparência em dois eixos (`theme` do kit + script no `<head>` do index.html, que aplica antes da pintura): **estilo**
+  `data-estilo` (chave `ferramentas:estilo`) e **claro/escuro** `data-theme` (chave `ferramentas:theme`; as antigas `ferracine_prod:*` são lidas uma vez, `temaAntigo` no app.json; sem
   escolha, segue o celular). Temas em `ESTILOS`: paletas modernas `moderno` (Safira & Violeta, padrão), `floresta`
   (Esmeralda & Ouro) e `sol-forte` (Alto Contraste); clássicos `win98`, `xp` e `win10`. Id
   desconhecido (temas removidos, como o `win31`) volta a `moderno`. **Nenhum tema usa as cores do logo**: cada um
@@ -175,7 +180,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   Solo/Dupla, `BTN_OPCAO` para item de lista de opções (lista de temas). Grupo de botões lado a lado: `gradeBotoes` (colunas iguais; o ímpar ou o marcado como largo ocupa a linha). Nas
   janelas, as ações ficam empilhadas na largura toda. Botões do topo: `botaoDoTopo` (dom.ts). Não escreva classes de botão
   soltas.
-- Ícones: logo Energisa (`src/assets/energisa.svg`) no topo do app e no PDF; a prancheta (`public/icon.png`) é o
+- Ícones: logo Energisa (`energisa.svg`, do kit) no topo do app e no PDF; a prancheta (`public/icon.png`) é o
   favicon, o ícone do PWA e o do APK. No `icon.png` a prancheta (sem o lápis) fica no centro; o lápis sobra para a
   direita. O ícone adaptativo usa a figura a 58% para caber no círculo seguro (tela de abertura do Android 12+).
 - Rodapé: "© Ferracine Prod" (dono do app/repositório), versão e "Procurar atualização".
@@ -185,13 +190,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   usa `pageBreak: 'avoid'`. Logo e identificação só na 1ª folha (com dois cabeçalhos parecia
   outro arquivo); acima de 15 OSs, cada 15 abrem uma folha só com a tabela (títulos repetidos, ITEM contínuo);
   técnicos/produção só na última; data, equipe e "FOLHA n/N" embaixo de toda folha (`rodapePaginas`). Testes travam: 15 OSs completas numa folha. Importado sob demanda em `app.ts`.
-- `android/`: Kotlin mínimo (AGP 8.7.3, Kotlin 2.0.21, Gradle 8.9, minSdk 24, target 35). `MainActivity` serve
-  `assets/www` (cópia do `dist/` feita pelo `scripts/apk.mjs`, sem service worker) via `WebViewAssetLoader` em
-  `https://appassets.androidplatform.net/www/`; internet só para a atualização (INTERNET e
-  REQUEST_INSTALL_PACKAGES; localização só para o botão da UTM). Borda a borda em todas as versões
-  (o Android 15 obriga): o espaço das barras e do teclado é padding de um `FrameLayout` em volta da WebView (a
-  WebView ignora o próprio padding e o app ficava sob as barras). O `index.html` não usa `viewport-fit=cover`. `FerracineBridge` salva em Downloads
-  (MediaStore no Android 10+; permissão de armazenamento no 7–9), abre e compartilha via FileProvider; só PDF (`TIPOS`/`extOf` recusam outro tipo).
+- `android/` é gerado pelo kit a cada `pnpm apk` (fora do git): não edite. `res/` guarda os ícones do APK, copiados por cima. O
+  nome do atalho (`br.ferracine.prod.MainActivity`) é mantido pelo manifesto do kit.
 - `design/`: referência que o dono mandou (foto do PDF em papel, com os dados à mão cobertos por tarja preta). Não coloque arquivos em `dist/`: o build apaga a pasta.
 
 Regras de negócio que não são óbvias no código:
@@ -219,9 +219,9 @@ Ferracini Silva; Pages em ferracine.github.io/Ferracine_Prod). O Bruno1991 (o `g
 colaborador com escrita: push e Release saem normalmente (`git push`, `gh release create -R Ferracine/Ferracine_Prod`).
 Configurações do repositório (Pages, colaboradores) só pela conta Ferracine: `GH_TOKEN=$FERRACINE_GITHUB_TOKEN gh api ...`
 (`C:\dev\.env`), por comando e sem gravar o token. Push no `main` publica no GitHub Pages pelo
-workflow `.github/workflows/deploy-pages.yml` (lint, testes unitários, build e e2e no Chrome do runner). O APK vai como asset de uma
-Release (`gh release create v<versão> release/FerracineProd-<versão>.apk`). **Publicar a Release entrega a
-atualização a todos os APKs instalados**: tag `v` + versão do `package.json` e o APK com esse nome exato, assinado
+workflow `.github/workflows/deploy-pages.yml` (lint, testes unitários, build e e2e no Chrome do runner). O APK, o módulo do hub e o
+`publicacao.json` vão numa Release (`pnpm release`; precisa da chave `C:\dev\.secrets\ferramentas-catalogo.pem`). **Publicar a Release entrega a
+atualização a todos os APKs instalados e ao hub**: tag `v` + versão do `package.json` e o APK com esse nome exato, assinado
 com a chave de sempre. Push, Release e publicação só com OK explícito do Bruno.
 
 ## Pendências conhecidas

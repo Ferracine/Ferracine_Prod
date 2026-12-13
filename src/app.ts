@@ -1,119 +1,40 @@
-import { History } from 'lucide';
 import { SERVICE_LABEL } from './domain/catalog';
 import { osLabel, plural, sheetFileName, sheetLabel } from './domain/format';
 import * as ordem from './domain/ordem';
 import { SHEETS_KEPT, type AppData, type ClosedSheet, type OrdemServico, type OSDraft, type ShiftHeader } from './domain/types';
-import { androidBridge, blobToBase64, SAVED_PREFIX } from './platform';
-import type { Gravacao } from './espelho';
-import { cancelarDados, encerrarDados, type KeyValueStore, loadData, reabrirDados, removerFolha, saveData } from './storage';
+import type { Arquivo } from 'kit-campo/arquivos';
+import type { KeyValueStore } from 'kit-campo/armazem';
+import { sobDemanda } from 'kit-campo/carregar';
+import type { Gravacao } from 'kit-campo/espelho';
+import { criarHistorico } from 'kit-campo/historico';
+import { novoId } from 'kit-campo/id';
+import { criarPersistencia } from 'kit-campo/persistir';
+import { gravarResumo } from 'kit-campo/resumo';
+import { prenderVoltar } from 'kit-campo/voltar';
+import { cancelarDados, encerrarDados, loadData, PREFIXO, reabrirDados, removerFolha, saveData } from './storage';
 import { dashboardScreen } from './ui/dashboard-screen';
-import { botaoDoTopo, byId, CALLOUT, h, marcarFaltando, pausarToques } from './ui/dom';
-import { closeModal, confirmModal, EVENTO_JANELA, isModalOpen, openModal, showToast } from './ui/feedback';
-import { type AcaoFolha, type FolhasProps, listaFolhas } from './ui/folhas';
+import { byId, CALLOUT, h, marcarFaltando, pausarToques } from 'kit-campo/dom';
+import { closeModal, confirmModal, openModal, showToast } from 'kit-campo/feedback';
 import { headerScreen } from './ui/header-screen';
 import { osScreen } from './ui/os-screen';
 
 /** `new` = OS nova em preenchimento (rascunho salvo); `edit` = lápis de uma OS concluída. Mesma tela da OS. */
 type Screen = 'header' | 'dashboard' | 'new' | 'edit';
-type PdfModule = typeof import('./pdf');
-/** PDF pronto: baixar, abrir e compartilhar reaproveitam o mesmo Blob (e, no APK, o base64). */
-type Arquivo = { blob: Blob; fileName: string; mime: string; base64?: string };
-const PDF_MIME = 'application/pdf';
 /** Ordem da lista "OSs concluídas no turno" ('desc' = a mais recente primeiro); preferência do aparelho. */
-const ORDEM_KEY = 'ferracine_prod:ordem-os';
+const ORDEM_KEY = `${PREFIXO}:ordem-os`;
 
-function newId(): string {
-  // randomUUID só existe em contexto seguro (https/localhost); no teste pela rede local cai no fallback.
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function canShareFiles(): boolean {
-  if (androidBridge) return true; // no APK, o compartilhamento é o do Android
-  try {
-    const probe = new File([''], 'x.pdf', { type: 'application/pdf' });
-    return typeof navigator.canShare === 'function' && navigator.canShare({ files: [probe] });
-  } catch {
-    return false;
-  }
-}
-
-// --- PDF ---------------------------------------------------------------------
-// jsPDF só é carregado quando há folhas no histórico (pré-carregado em segundo plano, para Abrir/Compartilhar agirem
-// logo após o toque).
-
-let pdfModule: PdfModule | null = null;
-let pdfModuleLoading: Promise<PdfModule> | null = null;
-
-function loadPdfModule(): Promise<PdfModule> {
-  pdfModuleLoading ??= import('./pdf').then(
-    (mod) => (pdfModule = mod),
-    (error: unknown) => {
-      pdfModuleLoading = null; // sem sinal na 1ª vez, por exemplo: o próximo toque tenta de novo
-      throw error;
-    },
-  );
-  return pdfModuleLoading;
-}
+// jsPDF só é carregado quando há folhas no histórico, em segundo plano, para Abrir/Compartilhar agirem logo após o toque.
+const pdf = sobDemanda(() => import('./pdf'));
 
 /** PDF já montado de cada folha do histórico: baixar, abrir e compartilhar a mesma folha não remonta o jsPDF. */
 const pdfMemo = new WeakMap<ClosedSheet, Arquivo>();
 
-function buildPdf(mod: PdfModule, sheet: ClosedSheet): Arquivo {
+function montarPdf(mod: typeof import('./pdf'), sheet: ClosedSheet): Arquivo {
   const memo = pdfMemo.get(sheet);
   if (memo) return memo;
-  const doc = mod.buildSheetPdf(sheet.header, sheet.ordens, sheet.tecnicos);
-  const pdf = { blob: doc.output('blob'), fileName: sheetFileName(sheet.header, sheet.ordens.length), mime: PDF_MIME };
-  pdfMemo.set(sheet, pdf);
-  return pdf;
-}
-
-/** No APK, entrega o arquivo ao código nativo: null = sem a ponte (navegador); senão, se deu certo. */
-async function viaAndroid(action: 'saveFile' | 'openFile' | 'shareFile', arquivo: Arquivo): Promise<boolean | null> {
-  if (!androidBridge) return null;
-  arquivo.base64 ??= await blobToBase64(arquivo.blob);
-  const r = androidBridge[action](arquivo.base64, arquivo.fileName, arquivo.mime);
-  // saveFile: "salvo:<nome que ficou em Downloads>"; os outros: "" quando dá certo. Senão, a mensagem de erro.
-  if (r.startsWith(SAVED_PREFIX)) showToast(`Salvo em Downloads: ${r.slice(SAVED_PREFIX.length)}`, 'success');
-  else if (r) showToast(r, 'error');
-  return !r || r.startsWith(SAVED_PREFIX);
-}
-
-/** Devolvem true quando o PDF saiu (baixado/compartilhado). */
-async function downloadFile(pdf: Arquivo): Promise<boolean> {
-  const nativo = await viaAndroid('saveFile', pdf);
-  if (nativo !== null) return nativo;
-  const url = URL.createObjectURL(pdf.blob);
-  const a = h('a', { href: url, download: pdf.fileName, class: 'hidden' });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return true;
-}
-
-async function openFile(pdf: Arquivo): Promise<boolean> {
-  const nativo = await viaAndroid('openFile', pdf);
-  if (nativo !== null) return nativo;
-  const url = URL.createObjectURL(pdf.blob);
-  const aberto = !!window.open(url, '_blank');
-  if (!aberto) showToast('O navegador bloqueou a abertura. Use "Baixar PDF" ou "Compartilhar".', 'warning');
-  setTimeout(() => URL.revokeObjectURL(url), 120_000);
-  return aberto;
-}
-
-async function shareFile(pdf: Arquivo): Promise<boolean> {
-  const nativo = await viaAndroid('shareFile', pdf);
-  if (nativo !== null) return nativo;
-  try {
-    const file = new File([pdf.blob], pdf.fileName, { type: pdf.mime });
-    await navigator.share({ files: [file], title: pdf.fileName });
-    return true;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return false; // usuário fechou o compartilhamento
-    console.error('Erro ao compartilhar PDF:', error);
-    showToast('Não foi possível compartilhar. Use "Baixar PDF".', 'warning');
-    return false;
-  }
+  const novo = { blob: mod.buildSheetPdf(sheet.header, sheet.ordens, sheet.tecnicos).output('blob'), fileName: sheetFileName(sheet.header, sheet.ordens.length) };
+  pdfMemo.set(sheet, novo);
+  return novo;
 }
 
 export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Gravacao | null): void {
@@ -130,25 +51,15 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   /** Abortado ao trocar de tela: para o que ela deixou em andamento (busca do GPS). */
   let tela = new AbortController();
   let decrescente = lerOrdem();
-  const shareSupported = canShareFiles();
 
-  let saveFailed = false;
-
-  /**
-   * Grava no aparelho e avisa se falhar. `quiet`: gravação automática do rascunho a cada tecla, que avisa só na
-   * primeira falha seguida (senão seria um aviso por letra); ações do usuário (salvar, excluir...) avisam sempre.
-   */
-  function persist(quiet = false): boolean {
-    const ok = saveData(store, data);
-    if (!ok && !(quiet && saveFailed)) showToast('Não foi possível salvar no aparelho. Libere espaço e não feche o app.', 'error');
-    saveFailed = !ok;
-    return ok;
-  }
+  const persist = criarPersistencia(() => saveData(store, data));
+  const resumir = () => gravarResumo(__MODULO__.id, data.sheets.map((f) => ({ rotulo: sheetLabel(f), baixado: !!f.baixadaEm })));
 
   /** Devolve se gravou no aparelho. */
   function update(mutate: (d: AppData) => void, rerender = true): boolean {
     mutate(data);
     const ok = persist();
+    resumir();
     if (rerender) render();
     return ok;
   }
@@ -185,11 +96,11 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         rascunho: data.rascunhoCabecalho,
         onChange: (rascunho) => touch((d) => { d.rascunhoCabecalho = rascunho; }),
         getTecnicos: () => data.tecnicos,
-        onAddTecnico: (nome, telefone) => update((d) => { d.tecnicos = [...d.tecnicos, { id: newId(), nome, telefone }]; }, false),
+        onAddTecnico: (nome, telefone) => update((d) => { d.tecnicos = [...d.tecnicos, { id: novoId(), nome, telefone }]; }, false),
         // Um líder excluído deixa de aparecer: o seletor cai em "—" e o PDF não marca ninguém (id desconhecido é ignorado).
         onRemoveTecnico: (id) => update((d) => { d.tecnicos = d.tecnicos.filter((t) => t.id !== id); }, false),
         getEletricistas: () => data.eletricistas,
-        onAddEletricista: (nome, matricula) => update((d) => { d.eletricistas = [...d.eletricistas, { id: newId(), nome, matricula }]; }, false),
+        onAddEletricista: (nome, matricula) => update((d) => { d.eletricistas = [...d.eletricistas, { id: novoId(), nome, matricula }]; }, false),
         onRemoveEletricista: (id) => update((d) => { d.eletricistas = d.eletricistas.filter((e) => e.id !== id); }, false),
         onSubmit: submitHeader,
         onCancelEdit: cancelHeaderEdit,
@@ -237,12 +148,12 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     root.replaceChildren(view);
     if (screen !== shownScreen) window.scrollTo({ top: 0, behavior: 'smooth' });
     shownScreen = screen;
-    syncBackButton(screen);
+    acertarVoltar();
     // Abrir/Compartilhar das janelas de folhas (histórico do topo e "Produção encerrada") precisam agir logo após o
     // toque: com folhas no histórico, deixa o jsPDF carregado em segundo plano.
-    if (!pdfModuleLoading && data.sheets.length) {
+    if (data.sheets.length) {
       const whenIdle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200)); // Safari não tem requestIdleCallback
-      whenIdle(() => void loadPdfModule().catch((error) => console.error('Erro ao carregar o gerador de PDF:', error)));
+      whenIdle(() => void pdf.carregar().catch((error) => console.error('Erro ao carregar o gerador de PDF:', error)));
     }
   }
 
@@ -362,7 +273,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   // --- OS nova --------------------------------------------------------------
 
   function saveNew(edit: OSDraft): void {
-    const result = ordem.createOS(edit, newId(), new Date());
+    const result = ordem.createOS(edit, novoId(), new Date());
     if (!result.ok) {
       showRuleError(result);
       return;
@@ -397,54 +308,16 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     update((d) => { d.rascunhoCabecalho = null; });
   }
 
-  // Botão/gesto "voltar" do Android: na tela da OS (nova ou edição) e na correção do cabeçalho ele faz o mesmo que o
-  // Cancelar da tela (em vez de fechar o app). Uma entrada extra no histórico "segura" o voltar enquanto essas telas
-  // estão abertas. Depois de recarregar, a entrada da sessão anterior ainda é a atual: reaproveita em vez de empilhar.
-  let backTrap = (history.state as { ferracineBackTrap?: boolean } | null)?.ferracineBackTrap === true;
-  // history.back() é assíncrono: o popstate dele chega depois. Enquanto não chega, não empilha outra entrada (abrir
-  // outra OS logo depois de salvar faria esse popstate atrasado "cancelar" a OS nova).
-  let backPendente = 0;
-  // Também com uma janela aberta: no navegador/PWA o voltar fecha a janela em vez de sair do app (no APK a
-  // MainActivity já fecha a janela antes, por window.ferracineBack).
-  const trapsBack = (screen: Screen) => screen === 'new' || screen === 'edit' || (screen === 'header' && editingHeader) || isModalOpen();
-
-  function syncBackButton(screen: Screen): void {
-    if (backPendente > 0) return; // o popstate pendente chama de novo
-    if (trapsBack(screen) && !backTrap) {
-      history.pushState({ ferracineBackTrap: true }, '');
-      backTrap = true;
-    } else if (!trapsBack(screen) && backTrap) {
-      backTrap = false;
-      backPendente++;
-      history.back(); // desfaz a entrada extra ao sair pelos botões da tela (o popstate é ignorado abaixo)
-    }
-  }
-
-  // APK: o voltar do Android chama esta função antes de tudo (MainActivity). Com uma janela aberta (ver respostas,
-  // confirmações, PDF), fecha a janela em vez de voltar ou sair do app. Sem janela, segue o fluxo normal.
-  window.ferracineBack = () => {
-    if (!isModalOpen()) return false;
-    closeModal();
-    return true;
-  };
-
-  document.addEventListener(EVENTO_JANELA, () => syncBackButton(currentScreen()));
-
-  window.addEventListener('popstate', () => {
-    if (backPendente > 0) {
-      backPendente--;
-      syncBackButton(currentScreen()); // se já abriu outra tela que segura o voltar, empilha agora
-      return;
-    }
-    if (!backTrap) return;
-    backTrap = false;
-    const screen = currentScreen();
-    if (isModalOpen()) closeModal();
-    else if (screen === 'edit') cancelEdit();
-    else if (screen === 'header') cancelHeaderEdit();
-    else cancelNew();
-    syncBackButton(currentScreen()); // ainda na tela: segura o próximo voltar
-  });
+  // O voltar do Android na tela da OS (nova ou edição) e na correção do cabeçalho faz o mesmo que o Cancelar dela.
+  const acertarVoltar = prenderVoltar(
+    () => ['new', 'edit'].includes(currentScreen()) || (currentScreen() === 'header' && editingHeader),
+    () => {
+      const screen = currentScreen();
+      if (screen === 'edit') cancelEdit();
+      else if (screen === 'header') cancelHeaderEdit();
+      else if (screen === 'new') cancelNew();
+    },
+  );
 
   // --- PDF e encerramento do turno ----------------------------------------
 
@@ -483,7 +356,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     pausarToques();
     // Só a produção que acabou de ser encerrada (as anteriores ficam no histórico do topo).
     const sheet = data.sheets[0];
-    if (sheet) abrirFolhas(sheet);
+    if (sheet) historico.abrir(sheet);
     // Sem conseguir gravar, o persist já avisou: não diz que deu certo.
     if (salvou) showToast('Turno encerrado e salvo no aparelho. O PDF pode ser baixado quando quiser.', 'success');
   }
@@ -526,60 +399,31 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     render();
   }
 
-  /** Folhas sendo entregues agora: toque duplo na mesma entrega uma vez só; as outras folhas seguem livres. */
-  const delivering = new Set<ClosedSheet>();
-
-  /** Baixa, abre ou compartilha o PDF de uma folha. */
-  async function deliverSheet(sheet: ClosedSheet, mode: 'download' | 'open' | 'share'): Promise<void> {
-    if (delivering.has(sheet)) return;
-    delivering.add(sheet);
-    try {
-      // Com o módulo já carregado, monta na hora (síncrono) e o compartilhamento ainda conta como resposta ao toque.
-      const pdf = buildPdf(pdfModule ?? (await loadPdfModule()), sheet);
-      const saiu = await { download: downloadFile, open: openFile, share: shareFile }[mode](pdf);
-      // Só "Baixar" tira o "PDF não baixado": o Android não confirma o compartilhamento (abrir o seletor e voltar já
-      // conta como sucesso) e abrir é só para ver. No navegador, o clique de download também não confirma que salvou.
-      if (saiu && mode === 'download' && !sheet.baixadaEm) {
-        update(() => {
-          sheet.baixadaEm = new Date().toISOString();
-        }, false);
-        atualizarListasDeFolhas();
-      }
-    } catch (error) {
-      console.error('Erro ao gerar o PDF:', error);
-      showToast('Não foi possível gerar o PDF.', 'error');
-    } finally {
-      delivering.delete(sheet);
-    }
-  }
-
-  /** Janela de folhas aberta por último: o histórico (todas) ou "Produção encerrada" (só a que acabou de encerrar). */
-  let janelaFolhas: 'historico' | ClosedSheet = 'historico';
-
-  const folhasDaJanela = (j: typeof janelaFolhas): readonly ClosedSheet[] => (j === 'historico' ? data.sheets : data.sheets.filter((s) => s === j));
-
-  function folhasProps(folhas: readonly ClosedSheet[]): FolhasProps {
-    return { sheets: folhas, canShare: shareSupported, turnoAberto: !!data.header, onAcao: acaoFolha };
-  }
-
-  /** Janela com folhas e as ações de cada uma (Baixar, Abrir, Compartilhar, Editar, Excluir). */
-  function abrirFolhas(j: typeof janelaFolhas): void {
-    void loadPdfModule().catch(() => undefined); // Abrir/Compartilhar logo após o toque precisam do gerador pronto
-    janelaFolhas = j;
-    const titulo = j === 'historico' ? 'Últimas folhas encerradas' : 'Produção encerrada';
-    openModal(titulo, listaFolhas(folhasProps(folhasDaJanela(j))), [{ label: 'Fechar', variant: 'neutral', onClick: closeModal }]);
-  }
-
-  /** Botão do topo: o histórico só aparece por aqui. */
-  function abrirHistorico(): void {
-    abrirFolhas('historico');
-  }
-
-  function acaoFolha(sheet: ClosedSheet, acao: AcaoFolha): void {
-    if (acao === 'edit') reabrirFolha(sheet);
-    else if (acao === 'delete') excluirFolha(sheet);
-    else void deliverSheet(sheet, acao);
-  }
+  const historico = criarHistorico<ClosedSheet>({
+    textos: {
+      titulo: 'Últimas folhas encerradas',
+      encerrado: 'Produção encerrada',
+      vazio: 'Nenhuma folha encerrada ainda. Elas aparecem aqui ao encerrar o turno.',
+      editarBloqueado: 'Para editar uma folha encerrada, encerre antes o turno aberto.',
+      excluir: {
+        titulo: 'Excluir folha',
+        pergunta: (f) => `Excluir a folha de ${sheetLabel(f)} do histórico? O PDF já baixado no celular não é apagado.`,
+        feito: 'Folha excluída do histórico.',
+      },
+    },
+    itens: () => data.sheets,
+    rotulo: sheetLabel,
+    baixado: (f) => !!f.baixadaEm,
+    bloqueado: () => !!data.header,
+    preparar: pdf.carregar,
+    montarPdf: (f) => {
+      const mod = pdf.pronto();
+      return mod ? montarPdf(mod, f) : pdf.carregar().then((m) => montarPdf(m, f));
+    },
+    marcarBaixado: (f) => update(() => { f.baixadaEm = new Date().toISOString(); }, false),
+    editar: reabrirFolha,
+    excluir: (f) => update((d) => { d.sheets = removerFolha(d.sheets, f); }, false),
+  });
 
   /**
    * "Editar": a folha volta a ser o turno aberto (cabeçalho e OSs) e sai do histórico; ao encerrar, a folha corrigida
@@ -599,36 +443,6 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     );
   }
 
-  /** Troca só a lista da janela de folhas aberta (redesenhar a tela perderia o digitado). */
-  function atualizarListasDeFolhas(): void {
-    document.querySelector('[role="dialog"] [data-lista="folhas"]')?.replaceWith(listaFolhas(folhasProps(folhasDaJanela(janelaFolhas))));
-  }
-
-  /** Não redesenha a tela (perderia o que estiver sendo digitado); depois de excluir, a janela de folhas volta. */
-  function excluirFolha(sheet: ClosedSheet): void {
-    const voltar = janelaFolhas;
-    confirmModal(
-      'Excluir folha',
-      `Excluir a folha de ${sheetLabel(sheet)} do histórico? O PDF já baixado no celular não é apagado.`,
-      { label: 'Excluir', variant: 'danger' },
-      () => {
-        update((d) => {
-          d.sheets = removerFolha(d.sheets, sheet);
-        }, false);
-        atualizarListasDeFolhas();
-        showToast('Folha excluída do histórico.', 'success');
-        // O histórico volta (mesmo vazio, dizendo que não há folhas); "Produção encerrada" da folha excluída, não.
-        if (voltar === 'historico') abrirFolhas(voltar);
-      },
-    );
-  }
-
-  // Botão do topo (ao lado do tema): o histórico a qualquer momento, também com o turno aberto.
-  botaoDoTopo(byId('historico-toggle'), History, 'Últimas folhas encerradas', abrirHistorico);
-
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') closeModal();
-  });
-
   render();
+  resumir();
 }

@@ -63,12 +63,11 @@ for (const estilo of ESTILOS) {
           if (sessionStorage.getItem('semeado')) return;
           sessionStorage.setItem('semeado', '1');
           localStorage.setItem('ferracine_prod:v3', dados);
-          localStorage.setItem('ferracine_prod:estilo', estilo);
-          localStorage.setItem('ferracine_prod:theme', tema);
+          localStorage.setItem('ferramentas:estilo', estilo);
+          localStorage.setItem('ferramentas:theme', tema);
         },
         [DADOS, estilo, tema] as const,
       );
-      await page.route('https://api.github.com/**', (route) => route.abort());
       await page.goto('/');
       await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
       await expect(page.locator('#screen-dashboard')).toBeVisible();

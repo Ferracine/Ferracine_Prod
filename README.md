@@ -118,18 +118,17 @@ pnpm release      # sobe a versão, roda o check, gera o APK, faz commit/push e 
 | `pnpm apk` | build web + APK release assinado (ver "APK" abaixo) |
 | `pnpm icons` | regenera favicon e ícones do PWA a partir de `public/icon.png` (prancheta) |
 | `pnpm android:icons` | regenera os ícones do APK a partir de `public/icon.png` |
-| `pnpm logo` | regenera o logo do PDF (`src/assets/energisa-pdf.png`) a partir de `src/assets/energisa.svg` |
 
 ## APK
 
-`android/` é um app nativo mínimo: uma WebView que serve o build web de dentro do APK (funciona sem internet),
+O projeto Android é gerado em `android/` a cada `pnpm apk`, a partir do pacote `kit-campo`: uma WebView que serve o build web de dentro do APK (funciona sem internet),
 mais uma ponte que salva o PDF em Downloads, abre no leitor de PDF e compartilha. O botão voltar do Android segue
 a navegação do app. A versão do APK é a do `package.json`.
 
 A assinatura usa a chave `C:\dev\.secrets\ferracine-prod-release.jks`, com as variáveis
 `FERRACINE_PROD_KEYSTORE_FILE`, `FERRACINE_PROD_KEYSTORE_PASSWORD`, `FERRACINE_PROD_KEY_ALIAS` e
 `FERRACINE_PROD_KEY_PASSWORD` em `C:\dev\.env` (fora do repositório). **Guarde essa chave**: sem ela, uma versão
-nova não instala por cima da antiga. O `android/local.properties` aponta o SDK (`sdk.dir=...`) e não vai para o git.
+nova não instala por cima da antiga. O `android/local.properties` aponta o SDK (`sdk.dir=...`) e é criado sozinho.
 
 ## Estrutura
 
@@ -138,10 +137,11 @@ design/       referência do dono do app: foto do PDF em papel (dados à mão co
 src/domain/   regras puras: catálogo de perguntas, regras da OS, linhas do espelho, formatação
 src/storage.ts  estado salvo no aparelho (chave ferracine_prod:v3)
 src/pdf.ts    montagem do PDF com jsPDF + AutoTable (carregado só ao gerar)
-src/platform.ts ponte com o APK (salvar/abrir/compartilhar o PDF)
-src/ui/       telas (cabeçalho, painel, tela da OS), toast e modal
+src/ui/       telas (cabeçalho, painel, tela da OS)
 src/app.ts    controlador: estado, persistência e navegação entre telas
-android/      app Android (WebView + ponte do PDF)
+vendor/       kit-campo: botões, temas, histórico, ponte com o APK, projeto Android e publicação
+app.json      nome, dono, repositório e pacote Android
+res/          ícones do APK
 tests/unit/   Vitest   ·   tests/e2e/  Playwright
 ```
 
@@ -151,15 +151,15 @@ Para mudar perguntas, edite só [src/domain/catalog.ts](src/domain/catalog.ts): 
 
 - **GitHub Pages**: todo push no `main` roda `.github/workflows/deploy-pages.yml` (tipos, testes unitários, build)
   e publica `dist/` em <https://ferracine.github.io/Ferracine_Prod/>.
-- **APK**: suba a versão no `package.json`, rode `pnpm apk` e anexe `release/FerracineProd-<versão>.apk` a uma Release
-  do GitHub (`gh release create v<versão> release/FerracineProd-<versão>.apk`). Publicar a Release já entrega a
-  atualização a todos os celulares com o APK (ver abaixo).
+- **APK e Ferramentas de Campo**: `pnpm release "o que mudou"`. A Release leva o APK, o módulo `producao-<versão>.zip` e o
+  `publicacao.json` assinado. Publicar já entrega a atualização a todos os celulares: aos que têm o APK (ver abaixo) e aos
+  que usam a Folha de Produção dentro do app Ferramentas de Campo, que lê a última Release deste repositório.
 
 ### Atualização do APK
 
 Com internet, o APK consulta a última Release do repositório (toda vez que o app é aberto, e ao voltar para ele se a
-última consulta foi há mais de 1 hora). Se a Release `vX.Y.Z` for maior que a versão instalada e tiver o
-`FerracineProd-X.Y.Z.apk` anexado, aparece um aviso no topo: **Atualizar** baixa o APK (~0,6 MB) e abre o instalador
+última consulta foi há mais de 1 hora). Se a versão dela for maior que a instalada (o `publicacao.json`
+diz qual é e confere o APK), aparece um aviso no topo: **Atualizar** baixa o APK (~0,6 MB) e abre o instalador
 do Android; **X** esconde o aviso até a próxima abertura. Na primeira vez o Android pede para liberar "Instalar apps
 desconhecidos" para a Folha de Produção; liberado, a instalação continua sozinha. O Android só instala por cima um
 APK assinado com a mesma chave, e os dados do turno continuam. O Google Play Protect pode pedir para "Verificar

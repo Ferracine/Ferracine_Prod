@@ -1,8 +1,8 @@
 import { ArrowRight, Trash2, Truck, UserCog, Users } from 'lucide';
 import { mesmaPessoa, todayISO } from '../domain/format';
 import { HEADER_FIELDS, type Eletricista, type RascunhoCabecalho, type ShiftHeader, type Tecnico } from '../domain/types';
-import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from './dom';
-import { closeModal, openModal, showToast } from './feedback';
+import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from 'kit-campo/dom';
+import { closeModal, openModal, showToast } from 'kit-campo/feedback';
 
 export interface HeaderScreenProps {
   /** Cabeçalho atual, quando a tela é aberta para corrigir o turno em andamento. */

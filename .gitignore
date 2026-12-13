@@ -8,14 +8,12 @@ playwright-report/
 .env
 .env.*
 
-# Android (APK)
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/app/src/main/assets/www/
 release/
 *.jks
+*.pem
+
+# Projeto Android, gerado pelo kit a cada `pnpm apk`
+/android/
 
 # Documentos de referência que ficam só na máquina (ex.: POP da Energisa, documento controlado): não publicar
 /*.pdf

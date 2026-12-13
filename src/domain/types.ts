@@ -4,8 +4,8 @@ export type ServiceType = (typeof SERVICE_TYPES)[number];
 
 export type QuestionType = 'text' | 'yesno';
 
-/** Tipo de campo da resposta de texto: teclado sugerido no celular (`numeric`, `time`...) ou caixa aberta (`longo`). */
-export type InputKind = 'text' | 'numeric' | 'decimal' | 'time' | 'longo';
+import type { InputKind } from 'kit-campo/dom';
+export type { InputKind };
 
 /** Colunas próprias do Espelho de Campo; perguntas sem coluna vão para INFORMAÇÃO ADICIONAL (menos as `semInfo`). */
 export const ESPELHO_COLUMNS = ['kmIni', 'horaIni', 'horaFin', 'kmFin', 'medidorInstalado', 'leituraInstalado', 'medidorRetirado', 'leituraRetirado', 'clientePresente'] as const;

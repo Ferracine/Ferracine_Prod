@@ -3,10 +3,10 @@ import { SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/
 import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
 import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
 import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
-import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_OFF, ESCOLHA_ON, h, icon, inputAttrs, marcarEscolha } from './dom';
+import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_NAO, ESCOLHA_OFF, ESCOLHA_ON, h, icon, inputAttrs, marcarEscolha } from 'kit-campo/dom';
 import { ErroDeConfiguracao, pegarLocalizacao, PRECISAO_BOA } from '../localizacao';
-import { androidBridge } from '../platform';
-import { confirmModal, showToast } from './feedback';
+import { androidBridge } from 'kit-campo/platform';
+import { confirmModal, showToast } from 'kit-campo/feedback';
 import { formularioFechamento } from './formulario';
 
 export interface OSScreenProps {
@@ -24,8 +24,7 @@ export interface OSScreenProps {
 
 const CHOICE_ON: Record<Choice, string> = {
   Sim: `${ESCOLHA_ON} shadow-lg shadow-brand/20`,
-  // Inverso do tema (escuro no claro, claro no escuro): distingue bem do SIM.
-  Não: 'border-fg bg-fg text-app shadow-lg',
+  Não: ESCOLHA_NAO,
 };
 const CHOICE_OFF = `${ESCOLHA_OFF} hover:border-brand`;
 

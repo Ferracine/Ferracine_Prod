@@ -1,5 +1,5 @@
 import { utm } from './domain/utm';
-import { androidBridge, type TelaConfiguracao } from './platform';
+import { androidBridge, type TelaConfiguracao } from 'kit-campo/platform';
 
 export interface Localizacao {
   utm: string;

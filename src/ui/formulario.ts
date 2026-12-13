@@ -1,9 +1,9 @@
 import { ClipboardCopy, Eraser } from 'lucide';
 import { alternar, type CampoFormulario, camposFormulario, formularioVazio, limparFormulario, marcadas, opcoesDe, textoFormulario, valorCampo } from '../domain/formulario';
 import type { OSDraft } from '../domain/types';
-import { copiarTexto } from '../copiar';
-import { btn, gradeBotoes, h, icon, inputAttrs } from './dom';
-import { confirmModal, showToast } from './feedback';
+import { copiarTexto } from 'kit-campo/copiar';
+import { btn, gradeBotoes, h, icon, inputAttrs } from 'kit-campo/dom';
+import { confirmModal, showToast } from 'kit-campo/feedback';
 
 export interface FormularioProps {
   /** A OS como está na tela. */

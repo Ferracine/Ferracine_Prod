@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { autoTable, type CellHookData, type RowInput, type UserOptions } from 'jspdf-autotable';
-import logoPng from './assets/energisa-pdf.png?inline';
+import logoPng from 'kit-campo/assets/energisa-pdf.png?inline';
 import { type EspelhoRow, espelhoRows } from './domain/espelho';
 import { formatDateBR, formatHorario } from './domain/format';
 import type { OrdemServico, ShiftHeader, Tecnico } from './domain/types';

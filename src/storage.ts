@@ -1,48 +1,11 @@
-import { espelhoMaisNovo, type Gravacao, gravarEspelho } from './espelho';
+import { criarArmazem } from 'kit-campo/armazem';
+import { type Esquema, ID, INVALIDO, type Leitor, lista, montar, texto } from 'kit-campo/esquema';
+import { noHub } from 'kit-campo/platform';
 import { HEADER_FIELDS, SERVICE_TYPES, SHEETS_KEPT, type Answer, type AppData, type ClosedSheet, type EdicaoOS, type Eletricista, type OrdemServico, type RascunhoCabecalho, type ServiceType, type ShiftHeader, type Tecnico, type OSDraft } from './domain/types';
 
-export const STORAGE_KEY = 'ferracine_prod:v3';
-/** Número da última gravação (o espelho no IndexedDB guarda o mesmo número; ver espelho.ts). */
-export const SEQ_KEY = 'ferracine_prod:v3:seq';
-
-export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
-
-const texto = (v: unknown): string => (typeof v === 'string' ? v : '');
-
-// --- Leitura tipada dos dados salvos -------------------------------------
-
-/** Valor que um leitor devolve quando o campo não serve: o item inteiro (OS, técnico, folha...) é descartado. */
-export const INVALIDO = Symbol('inválido');
-
-/** Lê um campo salvo e devolve o valor no formato atual (ou INVALIDO). */
-export type Leitor<V> = (v: unknown) => V | typeof INVALIDO;
-
-/**
- * Um leitor para cada campo do tipo, inclusive os opcionais, e nenhum a mais. Campo novo no tipo sem leitor aqui não
- * compila: se compilasse, seria descartado calado na primeira abertura (o app grava no formato atual ao abrir).
- */
-export type Esquema<T> = { [K in keyof Required<T>]: Leitor<T[K]> };
-
-/** Monta o objeto só com os campos do esquema; campo opcional lido como `undefined` fica de fora. */
-export function montar<T>(esquema: Esquema<T>, raw: unknown): T | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const out: Partial<Record<keyof T, unknown>> = {};
-  for (const k of Object.keys(esquema) as (keyof T)[]) {
-    const v = esquema[k]((raw as Partial<Record<keyof T, unknown>>)[k]);
-    if (v === INVALIDO) return undefined;
-    if (v !== undefined) out[k] = v;
-  }
-  return out as T;
-}
-
-/** Lista salva: cada item montado pelo esquema; o que não serve sai. */
-function lista<T>(esquema: Esquema<T>, raw: unknown): T[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((item) => {
-    const v = montar(esquema, item);
-    return v === undefined ? [] : [v];
-  });
-}
+/** No hub, cada app grava com o próprio id; no app separado, vale a chave de sempre (os dados já estão nos celulares). */
+export const PREFIXO = noHub ? 'ferramentas:producao' : 'ferracine_prod';
+export const STORAGE_KEY = `${PREFIXO}:v3`;
 
 /** Texto obrigatório (pode ser vazio); outro tipo invalida o item. */
 const textoExato: Leitor<string> = (v) => (typeof v === 'string' ? v : INVALIDO);
@@ -65,7 +28,6 @@ function normalizeHeader(raw: unknown): ShiftHeader | null {
 const cabecalhoExato: Leitor<ShiftHeader> = (v) => normalizeHeader(v) ?? INVALIDO;
 
 const tipoServico: Leitor<ServiceType> = (v) => SERVICE_TYPES.find((t) => t === v) ?? INVALIDO;
-const ID: Leitor<string> = (v) => texto(v) || INVALIDO;
 const respostas: Leitor<Record<string, Answer>> = (v) => (v && typeof v === 'object' ? (v as Record<string, Answer>) : INVALIDO);
 
 /** Formulário de fechamento (texto por id do campo); OS gravada antes dele: vazio. */
@@ -169,72 +131,4 @@ export function reabrirDados(d: AppData, sheet: ClosedSheet): void {
   d.tecnicosDaReaberta = novos.map((t) => t.id);
 }
 
-/**
- * Lê o estado salvo; dado ausente ou corrompido vira estado vazio. Os esquemas acima montam cada objeto só com os
- * campos atuais (campo que falta vem vazio); se o resultado difere do que estava gravado, grava já no formato atual.
- * `espelho` (IndexedDB, lido ANTES: gravar primeiro passaria por cima dele): vale se for mais novo que o localStorage
- * (o Chrome grava em disco com atraso e o Android pode ter matado o app) ou se o localStorage sumiu ou está ilegível.
- */
-export function loadData(store: KeyValueStore, espelho: Gravacao | null = null): AppData {
-  let raw: string | null = null;
-  try {
-    raw = store.getItem(STORAGE_KEY);
-  } catch {
-    // sem acesso ao localStorage: sobra o espelho
-  }
-  const data = raw === null ? null : montarDados(raw);
-  const recuperado = espelho && (!data || espelhoMaisNovo(lerSeq(store), espelho)) ? montarDados(espelho.json) : null;
-  if (espelho && recuperado) {
-    contagem.set(store, espelho.seq); // a próxima gravação continua a contagem do espelho
-    saveData(store, recuperado);
-    return recuperado;
-  }
-  if (!data) return emptyData(); // ausente ou ilegível: não grava por cima
-  // Cota cheia/modo privado: saveData falha calado e o app segue com os dados montados (grava no próximo update()).
-  if (JSON.stringify(data) !== raw) saveData(store, data);
-  return data;
-}
-
-/** JSON gravado → estado atual (pelos esquemas); null se ilegível. */
-function montarDados(raw: string): AppData | null {
-  let current: unknown;
-  try {
-    current = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!current || typeof current !== 'object') return null;
-  return montar(DADOS, current) ?? null;
-}
-
-/** Última gravação feita nesta abertura: a contagem não volta atrás nem com o localStorage fora do ar. */
-const contagem = new WeakMap<KeyValueStore, number>();
-
-/** Número da última gravação (0 = nenhuma ou ilegível). */
-export function lerSeq(store: KeyValueStore): number {
-  let gravado = 0;
-  try {
-    gravado = Number(store.getItem(SEQ_KEY)) || 0;
-  } catch {
-    // sem acesso ao localStorage: vale a contagem desta abertura
-  }
-  return Math.max(gravado, contagem.get(store) ?? 0);
-}
-
-/**
- * Grava o estado com o próximo número de gravação, no espelho do IndexedDB (espelho.ts) e no localStorage. Retorna
- * false se o localStorage recusar (cota cheia, modo privado); o espelho é gravado assim mesmo.
- */
-export function saveData(store: KeyValueStore, data: AppData): boolean {
-  const json = JSON.stringify(data);
-  const seq = lerSeq(store) + 1;
-  contagem.set(store, seq);
-  gravarEspelho({ seq, json });
-  try {
-    store.setItem(STORAGE_KEY, json);
-    store.setItem(SEQ_KEY, String(seq));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const { loadData, saveData, lerSeq } = criarArmazem(STORAGE_KEY, (raw) => montar(DADOS, raw), emptyData);
