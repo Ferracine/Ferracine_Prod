@@ -2,11 +2,11 @@
 [data-estilo='xp'] .barra-app h1 {
   color: #ffffff;
   border-color: rgb(255 255 255 / 0.4);
-  text-shadow: 1px 1px #0a1883;
+  text-shadow: var(--xp-titulo-sombra);
 }
 [data-estilo='xp'] .barra-app .selo-status {
   background: var(--xp-face);
-  border: 1px solid #aca899;
+  border: 1px solid var(--xp-sombra);
   border-radius: 3px;
   color: var(--fg);
 }

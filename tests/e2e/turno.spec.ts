@@ -1120,6 +1120,10 @@ test('temas: o botão abre a lista (3 paletas modernas e 2 Windows, em ordem cro
   await expect(page.locator('#theme-toggle')).toBeHidden();
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.locator('#estilo-toggle').click();
+  await expect(page.locator('[data-estilo-opcao]')).toHaveCount(5);
+  await expect(page.locator('[data-modo-cor]')).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
   await escolher('Tema 1: Safira');
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await page.locator('#theme-toggle').click();
@@ -1146,6 +1150,20 @@ test('temas: o botão abre a lista (3 paletas modernas e 2 Windows, em ordem cro
   await expect(html).toHaveAttribute('data-theme', tema!);
   await escolher('Tema 1: Safira');
   await expect(html).toHaveAttribute('data-estilo', 'moderno');
+});
+
+test('tema claro e escuro sem armazenamento: alterna nos dois sentidos até fechar o app', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('cheio');
+    };
+  });
+  await page.goto('/');
+  const html = page.locator('html');
+  for (const tema of ['dark', 'light', 'dark']) {
+    await page.locator('#theme-toggle').click();
+    await expect(html).toHaveAttribute('data-theme', tema);
+  }
 });
 
 test('temas: tema desconhecido ou removido (ex.: o Windows 3.1) volta ao padrão', async ({ page }) => {

@@ -170,7 +170,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   as utilidades), com variáveis + acabamento pelos ganchos `.btn`/`.btn-<tom>` (de `btn()`), `.card`, `.field`,
   `.escolha`, `.janela`/`.janela-titulo` e `.barra-app`. As variáveis ficam em `[data-estilo=...]` (não só
   no `:root`) porque a miniatura da janela de temas (`.amostra`) usa as do tema que mostra. Tema novo: id em
-  `ESTILOS`, na regex do script do `<head>` e um bloco de variáveis claro/escuro + acabamento em `styles.css`. O PDF
+  `ESTILOS` (`theme.ts` e `kit/e2e.mjs`) e um bloco de variáveis claro/escuro + acabamento em `styles.css`; só claro, também
+  `soClaro`, `SO_CLARO` e o script de `pagina.html` (há teste). O PDF
   não muda com o tema.
 - Botões (padrão em `dom.ts`): `btn(tom, tamanho)` (único jeito de estilizar botão; o tema é montado em JS por isso) com tom `primary`/`neutral`/`danger`/`accent`/`outline`/`ghost`/`fechar` (o X das janelas)/`perigo` (destrutiva discreta: Cancelar turno, Excluir, lixeiras; nos temas Windows fica a face do sistema com texto vermelho) e
   tamanho `lg` (56 px, ação principal da tela), `md` (48 px, padrão), `sm` (44 px) e `icon` (44 × 44); raio único

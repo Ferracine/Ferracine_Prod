@@ -78,7 +78,7 @@ produção total e os técnicos saem na última. Embaixo de toda folha: data, eq
 
 ### Aparência
 
-Cinco temas, cada um com paleta própria, clara e escura (o Windows XP só tem a clara) (nenhum usa as cores do logo). O botão da paleta,
+Cinco temas, cada um com paleta própria (nenhum usa as cores do logo), clara e escura, menos o Windows XP, que só tem a clara. O botão da paleta,
 no topo, abre a lista com prévia de cada tema e um seletor Claro/Escuro; o do sol/lua troca claro e escuro (sem
 escolha, segue o celular):
 - **Paletas modernas**: **Tema 1 – Safira & Violeta** (padrão), **Tema 2 – Esmeralda & Ouro** e **Tema 3 – Alto

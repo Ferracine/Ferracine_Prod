@@ -1909,7 +1909,7 @@ packages:
     resolution: {integrity: sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ==}
 
   kit-campo@file:vendor/kit-campo-1.0.5.tgz:
-    resolution: {integrity: sha512-SfI4O0cB/ixClD6QTDIP+LYp06AHMva3DSrnD6T0+H3IVbCtZjMpd1JM72LI0ktwl9izbeow/AQY76im6F0mvA==, tarball: file:vendor/kit-campo-1.0.5.tgz}
+    resolution: {integrity: sha512-kii2v8qepEz+7rbVMd0NmS01rRFTlC64nfoea/8mvseqlV0U+qGHbSBg1MOFSVtO3cplE6qh5EOW0COw8bMjZg==, tarball: file:vendor/kit-campo-1.0.5.tgz}
     version: 1.0.5
     hasBin: true
     peerDependencies:
