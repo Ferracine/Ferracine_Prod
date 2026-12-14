@@ -1,7 +1,7 @@
 import type { Answer, Choice, Question, ServiceType } from './types';
 
 /**
- * Catálogo de perguntas da Folha de Produção, por tipo de OS, na ordem definida pelo dono do app.
+ * Catálogo de perguntas da Folha de Produção.
  * Mudanças aqui alteram a tela da OS (nova e edição) e o PDF.
  * `espelho` liga a resposta a uma coluna própria do Espelho de Campo; as demais entram em INFORMAÇÃO ADICIONAL com o
  * rótulo `short`, menos as `semInfo` (o tipo de serviço e "Houve troca de medidor?": o código e as colunas já
@@ -32,7 +32,7 @@ export const TIPO_SERVICO = 'tipo';
  * A ordem definitiva, dada pelo dono em 14/12/2026 (depois do número e do código, no topo da tela). É a mesma nos dois
  * tipos; o callback só existe em ocorrência (`soEm`).
  */
-const PERGUNTAS: readonly Question[] = [
+export const PERGUNTAS: readonly Question[] = [
   { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', semInfo: true, noCallback: true },
   // SIM esconde tudo o que vem abaixo, menos as informações adicionais (`isVisible`).
   { id: 'callback', text: 'CALL BACK POSITIVO', type: 'yesno', soEm: 'OCORRENCIA', soSim: true, noCallback: true },
@@ -47,7 +47,7 @@ const PERGUNTAS: readonly Question[] = [
   { id: 'medidorRetNum', text: 'Digite o número do medidor retirado', type: 'text', placeholder: 'Nº do medidor retirado...', espelho: 'medidorRetirado', showIf: trocou },
   { id: 'leituraRet', text: 'Qual a leitura do medidor retirado?', type: 'text', placeholder: 'Leitura do medidor retirado...', input: 'decimal', espelho: 'leituraRetirado', showIf: trocou },
   { id: 'clientePresente', text: 'Cliente presente?', type: 'yesno', espelho: 'clientePresente' },
-  /** Segurança: obrigatória nos dois tipos (a OS comercial também pode ter o procedimento). */
+  // Segurança: obrigatória nos dois tipos (a OS comercial também pode ter o procedimento).
   { id: 'ditais', text: 'Houve necessidade de realizar os DITAIS?', type: 'yesno', required: true, isDitais: true, short: 'DITAIS' },
   { id: 'dispositivo', text: 'Dispositivo manobrado', type: 'text', placeholder: 'Disjuntor, chave, religador...', short: 'Disp.' },
   { id: 'ramal', text: 'Foi necessário lançar ramal?', type: 'yesno', short: 'Lançou ramal' },
@@ -55,12 +55,6 @@ const PERGUNTAS: readonly Question[] = [
   // Caixa aberta: o eletricista relata o que achar necessário; vai direto para INFORMAÇÃO ADICIONAL.
   { id: 'infoAdicional', text: 'Informações adicionais', type: 'text', input: 'longo', placeholder: 'Relate o que achar necessário (dificuldades, observações...)', semRotulo: true, noCallback: true },
 ];
-
-const QUESTIONS: Record<ServiceType, readonly Question[]> = { COMERCIAL: PERGUNTAS, OCORRENCIA: PERGUNTAS };
-
-export function questionsFor(type: ServiceType): readonly Question[] {
-  return QUESTIONS[type];
-}
 
 /** A pergunta aparece com estas respostas: é do tipo da OS, o callback positivo não a esconde e passa no `showIf`. */
 export function isVisible(q: Question, type: ServiceType, answers: Record<string, Answer>): boolean {
@@ -71,5 +65,5 @@ export function isVisible(q: Question, type: ServiceType, answers: Record<string
 
 /** Perguntas que valem com estas respostas (as escondidas ficam de fora). */
 export function visibleQuestions(type: ServiceType, answers: Record<string, Answer>): readonly Question[] {
-  return questionsFor(type).filter((q) => isVisible(q, type, answers));
+  return PERGUNTAS.filter((q) => isVisible(q, type, answers));
 }

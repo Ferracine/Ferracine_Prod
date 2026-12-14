@@ -52,6 +52,9 @@ async function iniciarTurno(page: Page) {
 const salvar = (page: Page) => page.locator('#btn-os-save').click();
 const marcar = (page: Page, pergunta: string, escolha: 'Sim' | 'Não') => page.locator(`[data-question="${pergunta}"] [data-choice="${escolha}"]`).click();
 
+/** Ids das perguntas que aparecem na tela da OS, na ordem. */
+const visiveis = (page: Page) => page.locator('#screen-os [data-question]:visible').evaluateAll((els) => els.map((e) => e.getAttribute('data-question')));
+
 /** "Novo serviço" → escolhe Comercial ou Ocorrência dentro da tela da OS. */
 async function abrirNovo(page: Page, tipo: 'comercial' | 'ocorrencia') {
   await page.locator('#btn-new-servico').click();
@@ -235,21 +238,20 @@ test('o código do serviço preenche "Qual tipo de serviço?" pelo banco do tipo
 test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem DITAIS; NÃO mantém tudo, com o que foi digitado', async ({ page }) => {
   await iniciarTurno(page);
   await novaOS(page, 'ocorrencia', '508', '77', null);
-  const visiveis = () => page.locator('#screen-os [data-question]:visible').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.question));
   await page.locator('#q-kmIni').fill('45210');
   await marcar(page, 'callback', 'Sim');
-  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
   await expect(page.locator('#formulario-os')).toBeHidden();
   // Comercial não tem callback: trocar o tipo mostra todo o resto, mesmo com o SIM marcado; voltar esconde de novo.
   await page.locator('[data-tipo="COMERCIAL"]').click();
-  expect(await visiveis()).toHaveLength(14);
-  expect(await visiveis()).not.toContain('callback');
+  expect(await visiveis(page)).toHaveLength(14);
+  expect(await visiveis(page)).not.toContain('callback');
   await expect(page.locator('#formulario-os')).toBeVisible();
   await page.locator('[data-tipo="OCORRENCIA"]').click();
-  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
   // NÃO (e desmarcar) devolve tudo como estava, sem abrir o teclado em campo nenhum.
   await marcar(page, 'callback', 'Não');
-  expect(await visiveis()).toHaveLength(15);
+  expect(await visiveis(page)).toHaveLength(15);
   await expect(page.locator('#q-kmIni')).toHaveValue('45210');
   await expect(page.locator('#formulario-os')).toBeVisible();
   await expect(page.locator('#screen-os input:focus')).toHaveCount(0);
@@ -259,7 +261,7 @@ test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem 
   await page.locator('#q-infoAdicional').fill('cliente confirmou');
   // O app fechou no meio: reabre igual.
   await page.reload();
-  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
   await expect(page.locator('#formulario-os')).toBeHidden();
   await salvar(page);
   await expect(page.getByTestId('os-item')).toHaveCount(1);
@@ -675,13 +677,12 @@ test('avisos rápidos: sem borda e centralizados sobre o app também no computad
 
 test('ordem das perguntas na tela: a definitiva do dono, igual nos dois tipos (callback só em ocorrência)', async ({ page }) => {
   await iniciarTurno(page);
-  const naTela = () => page.locator('#screen-os [data-question]:visible').evaluateAll((els) => els.map((e) => e.getAttribute('data-question')));
   const meio = ['kmIni', 'horaIni', 'horaFin', 'kmFin', 'medidorInstNum', 'leituraInst', 'trocaMedidor', 'medidorRetNum', 'leituraRet', 'clientePresente', 'ditais', 'dispositivo', 'ramal', 'utm', 'infoAdicional'];
   await novaOS(page, 'ocorrencia', '508', '1');
   await marcar(page, 'trocaMedidor', 'Sim');
-  expect(await naTela()).toEqual(['tipo', 'callback', ...meio]);
+  expect(await visiveis(page)).toEqual(['tipo', 'callback', ...meio]);
   await page.locator('[data-tipo="COMERCIAL"]').click();
-  expect(await naTela()).toEqual(['tipo', ...meio]);
+  expect(await visiveis(page)).toEqual(['tipo', ...meio]);
 });
 
 test('medidores: o instalado sempre; o retirado só com "Houve troca de medidor?" = SIM, recuado', async ({ page }) => {

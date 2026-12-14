@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { questionsFor } from '../../src/domain/catalog';
+import { PERGUNTAS } from '../../src/domain/catalog';
 import type { Answer } from '../../src/domain/types';
 import * as ordem from '../../src/domain/ordem';
 import { espelhoRows } from '../../src/domain/espelho';
 import { DITAIS_NAO, finishedOS, rascunho } from './fixtures';
 
 describe('catálogo', () => {
-  it('ocorrência tem as mesmas perguntas da comercial, na mesma ordem', () => {
-    expect(questionsFor('OCORRENCIA')).toEqual(questionsFor('COMERCIAL'));
-  });
-
-  it('comercial segue a ordem definida pelo dono do app', () => {
-    expect(questionsFor('COMERCIAL').map((q) => q.text)).toEqual([
+  it('segue a ordem definida pelo dono do app', () => {
+    expect(PERGUNTAS.map((q) => q.text)).toEqual([
       'Qual tipo de serviço?',
       'CALL BACK POSITIVO',
       'Deseja informar o KM inicial?',
@@ -32,14 +28,11 @@ describe('catálogo', () => {
     ]);
   });
 
-  it('ids únicos e, nos dois tipos, só a pergunta dos DITAIS é obrigatória', () => {
-    for (const type of ['COMERCIAL', 'OCORRENCIA'] as const) {
-      const ids = questionsFor(type).map((q) => q.id);
-      expect(new Set(ids).size).toBe(ids.length);
-      const required = questionsFor(type).filter((q) => q.required);
-      expect(required.map((q) => q.id)).toEqual(['ditais']);
-      expect(required[0]?.isDitais).toBe(true);
-    }
+  it('ids únicos e só a pergunta dos DITAIS é obrigatória', () => {
+    expect(new Set(PERGUNTAS.map((q) => q.id)).size).toBe(PERGUNTAS.length);
+    const required = PERGUNTAS.filter((q) => q.required);
+    expect(required.map((q) => q.id)).toEqual(['ditais']);
+    expect(required[0]?.isDitais).toBe(true);
   });
 });
 

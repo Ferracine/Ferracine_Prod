@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { questionsFor } from '../../src/domain/catalog';
+import { PERGUNTAS } from '../../src/domain/catalog';
 import { espelhoRows } from '../../src/domain/espelho';
 import { finishedOS } from './fixtures';
 
 describe('linhas do Espelho de Campo', () => {
   it('toda pergunta sem coluna própria tem rótulo curto para INFORMAÇÃO ADICIONAL', () => {
-    for (const type of ['COMERCIAL', 'OCORRENCIA'] as const) {
-      const semRotulo = questionsFor(type).filter((q) => !q.espelho && !q.semInfo && !q.semRotulo && !q.soSim && !q.short);
-      expect(semRotulo.map((q) => q.id)).toEqual([]);
-    }
+    const semRotulo = PERGUNTAS.filter((q) => !q.espelho && !q.semInfo && !q.semRotulo && !q.soSim && !q.short);
+    expect(semRotulo.map((q) => q.id)).toEqual([]);
   });
 
   it('comercial: código sozinho (o tipo de serviço não vai para o PDF), KM/horários/medidores/leituras/cliente nas colunas, o resto em INFORMAÇÃO ADICIONAL', () => {

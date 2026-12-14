@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, LocateFixed, Save } from 'lucide';
-import { callbackPositivo, SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/catalog';
+import { callbackPositivo, SERVICE_LABEL, isVisible, PERGUNTAS, TIPO_SERVICO } from '../domain/catalog';
 import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
 import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
 import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
@@ -263,7 +263,6 @@ export function osScreen(p: OSScreenProps): HTMLElement {
   const tipoBtns = SERVICE_TYPES.map((t) =>
     h('button', { type: 'button', 'data-tipo': t, class: `${BTN_CHOICE} min-h-14 px-2 text-sm`, onClick: () => escolherTipo(t) }, SERVICE_LABEL[t]),
   );
-  let mostradas: readonly Question[] | undefined;
   const desenharTipo = () => {
     const tipo = state.serviceType;
     for (const b of tipoBtns) marcarEscolha(b, b.dataset.tipo === tipo);
@@ -272,11 +271,9 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     numberLabel.textContent = NUMBER_LABEL[tipo];
     mostrarDica();
     fechamento.desenhar();
-    // Trocar entre tipos com as mesmas perguntas não redesenha nada (mantém o que está na tela).
-    const lista = questionsFor(tipo);
-    if (lista !== mostradas) {
-      mostradas = lista;
-      blocos = lista.map((q) => ({ q, el: questionBlock(q) }));
+    // Montadas uma vez: trocar de tipo só mostra ou esconde (mantém o que está na tela).
+    if (!blocos.length) {
+      blocos = PERGUNTAS.map((q) => ({ q, el: questionBlock(q) }));
       perguntas.replaceChildren(...blocos.map((b) => b.el));
     }
     mostrarVisiveis();

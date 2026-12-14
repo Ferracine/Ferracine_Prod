@@ -55,7 +55,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 ## Arquitetura
 
 - `src/domain/` é puro (sem DOM, sem storage) e é onde estão as regras:
-  - `catalog.ts`: a lista exata de perguntas de cada tipo, na ordem definida pelo dono. Ids descritivos e
+  - `catalog.ts`: a lista única de perguntas (`PERGUNTAS`), na ordem definitiva do dono (14/12/2026); `soEm` limita uma pergunta a um tipo. Ids descritivos e
     estáveis (`kmIni`, `ditais`...): OSs salvas guardam respostas por id. `espelho: '<coluna>'` liga a resposta a uma
     coluna do PDF; sem coluna, vai para INFORMAÇÃO ADICIONAL com o rótulo `short` (menos as `semInfo`). O número da OS não é pergunta: fica
     em `osNumber` (campo do topo da tela; vazio = S/N).
@@ -98,16 +98,15 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
   `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
   `tecnicosDaReaberta`. `loadData`/`montarDados`: lê, monta tudo pelos **esquemas** e **grava já no formato atual** se
-  mudou; dado ilegível não é sobrescrito. Não há conversão de versões antigas (o app ainda não está em produção: as
-  conversões até a 1.4.17 saíram na 1.4.21), menos uma:
-  `converterMedidores`, para as trocas de medidor gravadas até a 1.4.27 (o novo e o da UC viraram instalado e retirado). Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
+  mudou; dado ilegível não é sobrescrito. Única conversão de dados antigos:
+  `converterMedidores`, para as trocas de medidor gravadas até a 1.4.27 (o novo e o da UC viraram instalado e retirado).
+  Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
   `TECNICO`, `ELETRICISTA`, `CABECALHO`); campo novo no tipo, mesmo opcional, sem leitor **não compila** (se
   compilasse, a primeira abertura o apagaria). Leitor devolve `INVALIDO` para descartar o item (OS sem id, tipo
   desconhecido, técnico com campo que não é texto). A ordem dos campos no esquema é a mesma com que o app grava
   (senão regravaria a cada abertura; há teste). Campo novo no cabeçalho: acrescente em `HEADER_FIELDS` (types.ts).
   Campo novo que só acrescenta fica na v3 (o esquema completa com vazio o que falta): subir a versão faria um APK
   antigo descartar tudo. Mudança incompatível depois de ir para produção: suba a versão e escreva a migração.
-- Ocorrência e comercial usam a mesma lista (`PERGUNTAS` no catálogo, ordem definitiva do dono, 14/12/2026); o `callback` (`soEm`) fica escondido na comercial.
 - `src/app.ts`: controlador. Tela derivada do estado (`editingHeader`/sem header → cabeçalho; `editing` → edição;
   `draft` → OS nova; senão painel). OS nova e edição usam a mesma `osScreen` (`src/ui/os-screen.ts`); a OS nova
   grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão

@@ -1,6 +1,7 @@
 import { criarArmazem } from 'kit-campo/armazem';
 import { type Esquema, ID, INVALIDO, type Leitor, lista, montar, texto } from 'kit-campo/esquema';
 import { noHub } from 'kit-campo/platform';
+import { trocou } from './domain/catalog';
 import { HEADER_FIELDS, SERVICE_TYPES, SHEETS_KEPT, type Answer, type AppData, type ClosedSheet, type EdicaoOS, type Eletricista, type OrdemServico, type RascunhoCabecalho, type ServiceType, type ShiftHeader, type Tecnico, type OSDraft } from './domain/types';
 
 /** No hub, cada app grava com o próprio id; no app separado, vale a chave de sempre (os dados já estão nos celulares). */
@@ -42,7 +43,7 @@ function converterMedidores(raw: unknown): unknown {
   if (!os?.answers?.novoMedidor) return raw;
   const { novoMedidor, novoMedidorNum, novoLeitura, ...answers } = os.answers;
   answers.trocaMedidor = novoMedidor;
-  if (novoMedidor.kind !== 'choice' || novoMedidor.choice !== 'Sim') return { ...os, answers };
+  if (!trocou(answers)) return { ...os, answers };
   const vazia: Answer = { kind: 'skipped' };
   const { medidorInstNum = vazia, leituraInst = vazia } = answers;
   Object.assign(answers, { medidorInstNum: novoMedidorNum ?? vazia, leituraInst: novoLeitura ?? vazia, medidorRetNum: medidorInstNum, leituraRet: leituraInst });

@@ -1,4 +1,4 @@
-import { callbackPositivo, isVisible, questionsFor, TIPO_SERVICO, visibleQuestions } from './catalog';
+import { callbackPositivo, isVisible, PERGUNTAS, TIPO_SERVICO, visibleQuestions } from './catalog';
 import { umaLinha } from './format';
 import { formularioDoTipo } from './formulario';
 import { descricaoServico, limparCodigo } from './servicos';
@@ -99,7 +99,7 @@ function ruleError(q: Question, ans: Answer | undefined): string | null {
 /** OS pronta para a folha: respostas normalizadas (vazias ou escondidas viram "pulada"). */
 export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico {
   const answers: Record<string, Answer> = {};
-  for (const q of questionsFor(draft.serviceType)) {
+  for (const q of PERGUNTAS) {
     // Escondida (ex.: número do medidor retirado com "Houve troca de medidor?" = NÃO): o que foi digitado antes não vale.
     answers[q.id] = isVisible(q, draft.serviceType, draft.answers) ? normalizeAnswer(q, draft.answers[q.id]) : { kind: 'skipped' };
   }
