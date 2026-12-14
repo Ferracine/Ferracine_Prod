@@ -14,20 +14,20 @@ describe('catálogo', () => {
     expect(questionsFor('COMERCIAL').map((q) => q.text)).toEqual([
       'Qual tipo de serviço?',
       'CALL BACK POSITIVO',
-      'UTM',
       'Deseja informar o KM inicial?',
       'Deseja informar a hora inicial?',
-      'Cliente presente?',
-      'Foi necessário lançar ramal?',
-      'Dispositivo manobrado',
+      'Deseja informar o horário final?',
+      'Deseja informar o KM final?',
       'Digite o número do medidor instalado',
       'Qual a leitura do medidor instalado?',
-      'Foi instalado novo medidor?',
-      'Digite o número do medidor novo',
-      'Qual a leitura do medidor novo?',
+      'Houve troca de medidor?',
+      'Digite o número do medidor retirado',
+      'Qual a leitura do medidor retirado?',
+      'Cliente presente?',
       'Houve necessidade de realizar os DITAIS?',
-      'Deseja informar o KM final?',
-      'Deseja informar o horário final?',
+      'Dispositivo manobrado',
+      'Foi necessário lançar ramal?',
+      'UTM',
       'Informações adicionais',
     ]);
   });
@@ -135,28 +135,28 @@ describe('OS nova (tela da OS)', () => {
     expect(semDitais).toMatchObject({ ok: false, field: 'ditais' });
   });
 
-  it('medidores da comercial: o da UC sempre vale; o novo só com "Foi instalado novo medidor?" = SIM', () => {
+  it('medidores: o instalado sempre vale; o retirado só com "Houve troca de medidor?" = SIM', () => {
     const base = { ...rascunho('COMERCIAL'), serviceCode: '709' };
-    const num: Record<string, Answer> = { medidorInstNum: { kind: 'text', value: 'N1' }, leituraInst: { kind: 'text', value: '10' }, novoMedidorNum: { kind: 'text', value: 'NV1' }, novoLeitura: { kind: 'text', value: '0' } };
-    const salvar = (novo?: 'Sim' | 'Não') => {
+    const num: Record<string, Answer> = { medidorInstNum: { kind: 'text', value: 'N1' }, leituraInst: { kind: 'text', value: '10' }, medidorRetNum: { kind: 'text', value: 'RT1' }, leituraRet: { kind: 'text', value: '0' } };
+    const salvar = (troca?: 'Sim' | 'Não') => {
       const answers: Record<string, Answer> = { ...num, ...DITAIS_NAO };
-      if (novo) answers.novoMedidor = { kind: 'choice', choice: novo };
+      if (troca) answers.trocaMedidor = { kind: 'choice', choice: troca };
       const r = ordem.createOS({ ...base, answers }, 'x', agora);
       if (!r.ok) throw new Error(r.error);
       return r.os.answers;
     };
     expect(salvar('Sim')).toMatchObject(num);
-    // NÃO (ou sem resposta): o que foi digitado no novo (escondido) não vale; o da UC continua.
+    // NÃO (ou sem resposta): o que foi digitado no retirado (escondido) não vale; o instalado continua.
     for (const r of [salvar('Não'), salvar()]) {
-      expect(r).toMatchObject({ medidorInstNum: num.medidorInstNum, leituraInst: num.leituraInst, novoMedidorNum: { kind: 'skipped' }, novoLeitura: { kind: 'skipped' } });
+      expect(r).toMatchObject({ medidorInstNum: num.medidorInstNum, leituraInst: num.leituraInst, medidorRetNum: { kind: 'skipped' }, leituraRet: { kind: 'skipped' } });
     }
   });
 
   it('"X de Y respondidas" conta só as perguntas que aparecem', () => {
-    const semNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Não' } });
-    expect(ordem.answerRows(semNovo)).toHaveLength(16 - 2);
-    const comNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Sim' } });
-    expect(ordem.answerRows(comNovo)).toHaveLength(16);
+    const semTroca = finishedOS('1', 'COMERCIAL', '709', { trocaMedidor: { kind: 'choice', choice: 'Não' } });
+    expect(ordem.answerRows(semTroca)).toHaveLength(16 - 2);
+    const comTroca = finishedOS('1', 'COMERCIAL', '709', { trocaMedidor: { kind: 'choice', choice: 'Sim' } });
+    expect(ordem.answerRows(comTroca)).toHaveLength(16);
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
@@ -185,9 +185,9 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.isUnchanged({ ...d, formulario: { causa: ' ' } })).toBe(true);
     expect(ordem.isUnchanged({ ...d, answers: { ramal: { kind: 'choice', choice: 'Sim' } } })).toBe(false);
     expect(ordem.isUnchanged({ ...d, answers: { tipo: { kind: 'text', value: 'Falta' } } })).toBe(false);
-    // Número do medidor novo digitado e depois escondido (SIM desmarcado): não conta.
+    // Número do medidor retirado digitado e depois escondido (SIM desmarcado): não conta.
     const comercial = rascunho('COMERCIAL');
-    expect(ordem.isUnchanged({ ...comercial, answers: { novoMedidorNum: { kind: 'text', value: 'N1' } } })).toBe(true);
+    expect(ordem.isUnchanged({ ...comercial, answers: { medidorRetNum: { kind: 'text', value: 'N1' } } })).toBe(true);
   });
 
   it('CALL BACK POSITIVO = SIM: salva sem DITAIS e só guarda o tipo, o callback e as informações adicionais', () => {
@@ -195,8 +195,8 @@ describe('OS nova (tela da OS)', () => {
     const answers: Record<string, Answer> = {
       tipo: { kind: 'text', value: 'FALTA' },
       kmIni: { kind: 'text', value: '10' },
-      novoMedidor: { kind: 'choice', choice: 'Sim' },
-      novoMedidorNum: { kind: 'text', value: 'N1' },
+      trocaMedidor: { kind: 'choice', choice: 'Sim' },
+      medidorRetNum: { kind: 'text', value: 'N1' },
       infoAdicional: { kind: 'text', value: 'LIGOU' },
     };
     const com = (choice: 'Sim' | 'Não') => ordem.createOS({ ...d, serviceCode: '508', formulario: { causa: 'GALHO' }, answers: { ...answers, callback: { kind: 'choice', choice } } }, 'x', agora);
@@ -218,10 +218,10 @@ describe('OS nova (tela da OS)', () => {
   it('answerRows descreve cada pergunta para o app', () => {
     const os = finishedOS('7', 'OCORRENCIA', '503', { ditais: { kind: 'choice', choice: 'Sim' }, infoAdicional: { kind: 'text', value: 'Chuva' } });
     const rows = ordem.answerRows(os);
-    // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o callback em branco também não conta; o medidor novo está escondido.
+    // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o callback em branco também não conta; o medidor retirado está escondido.
     expect(rows).toHaveLength(14);
     expect(rows[0]).toEqual({ question: 'Qual tipo de serviço?', display: 'Não informado', skipped: true, isDitais: false });
-    expect(rows[10]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
+    expect(rows[9]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
     expect(rows[13]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
   });
 

@@ -47,11 +47,11 @@ describe('formulário de fechamento', () => {
     expect(com({})).toEqual([]);
     expect(com({ medidorInstNum: t('111') })).toEqual(['111']);
     expect(com({ dispositivo: t('RELIGADOR R-1'), medidorInstNum: t('333') })).toEqual(['RELIGADOR R-1', '333', 'RELIGADOR R-1 / 333']);
-    expect(com({ medidorInstNum: t('4'), novoMedidor: { kind: 'choice', choice: 'Sim' }, novoMedidorNum: t('5') })).toEqual(['4', '5', '4 / 5']);
-    const troca = os('OCORRENCIA', { answers: { medidorInstNum: t('4'), novoMedidor: { kind: 'choice', choice: 'Sim' }, novoMedidorNum: t('5') } });
+    expect(com({ medidorInstNum: t('5'), trocaMedidor: { kind: 'choice', choice: 'Sim' }, medidorRetNum: t('4') })).toEqual(['4', '5', '4 / 5']);
+    const troca = os('OCORRENCIA', { answers: { medidorInstNum: t('5'), trocaMedidor: { kind: 'choice', choice: 'Sim' }, medidorRetNum: t('4') } });
     expect(opcoesDe(c, troca).map((o) => o.rotulo)).toEqual(['4 (RETIRADO)', '5 (INSTALADO)', undefined]); // só na tela
-    // Medidor novo digitado e depois escondido (SIM desmarcado) não conta.
-    expect(com({ medidorInstNum: t('4'), novoMedidorNum: t('5') })).toEqual(['4']);
+    // Medidor retirado digitado e depois escondido (SIM desmarcado) não conta.
+    expect(com({ medidorInstNum: t('5'), medidorRetNum: t('4') })).toEqual(['5']);
 
     const answers = { dispositivo: t('R-1'), medidorInstNum: t('3') };
     const linha = (equipamento?: string, a: Record<string, Answer> = answers) =>
@@ -61,7 +61,7 @@ describe('formulário de fechamento', () => {
     expect(linha('')).toBe('EQUIPAMENTO:'); // escolheu "—"
     // Corrigir o texto na OS, ou marcar a troca, mantém a escolha.
     expect(linha('dispositivo', { ...answers, dispositivo: t('R-12') })).toBe('EQUIPAMENTO: R-12');
-    expect(linha('medidor', { ...answers, novoMedidor: { kind: 'choice', choice: 'Sim' } })).toBe('EQUIPAMENTO: 3');
+    expect(linha('medidor', { ...answers, trocaMedidor: { kind: 'choice', choice: 'Sim' } })).toBe('EQUIPAMENTO: 3');
     // O escolhido saiu da OS: volta ao padrão.
     expect(linha('dispositivo', { medidorInstNum: t('3') })).toBe('EQUIPAMENTO: 3');
   });

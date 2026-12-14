@@ -48,13 +48,13 @@ function textoDe(answers: Record<string, Answer>, id: string): string {
  * também todos juntos, no fim (a opção que vale por padrão). Corrigir o texto na OS mantém a escolha (guardada por id).
  */
 function equipamentos(os: OSDraft): Opcao[] {
-  const uc = textoDe(os.answers, 'medidorInstNum');
+  const instalado = textoDe(os.answers, 'medidorInstNum');
   const troca = trocou(os.answers);
-  const novo = troca ? textoDe(os.answers, 'novoMedidorNum') : '';
+  const retirado = troca ? textoDe(os.answers, 'medidorRetNum') : '';
   const itens = [
     { id: 'dispositivo', texto: textoDe(os.answers, 'dispositivo') },
-    { id: 'medidor', texto: uc, ...(troca && { rotulo: `${uc} (RETIRADO)` }) },
-    { id: 'medidorNovo', texto: novo, rotulo: `${novo} (INSTALADO)` },
+    { id: 'medidorRetirado', texto: retirado, rotulo: `${retirado} (RETIRADO)` },
+    { id: 'medidor', texto: instalado, ...(troca && { rotulo: `${instalado} (INSTALADO)` }) },
   ].filter((o) => o.texto);
   return itens.length > 1 ? [...itens, { id: 'todos', texto: itens.map((o) => o.texto).join(' / ') }] : itens;
 }

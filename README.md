@@ -25,13 +25,11 @@ houver, só serve para o app se atualizar.
    de códigos dos dois tipos (166 comerciais e 32 de ocorrência, da lista de atividades TME e do POP 006): digitado o código, **"Qual tipo de
    serviço?" é preenchido sozinho** (ex.: 508 → FE FALTA DE ENERGIA). Dá para escrever por cima; o que o eletricista
    escreve não é trocado. Código fora da tabela também vale: aí o tipo é escrito à mão.
-   - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, UTM (pelo GPS, num botão, ou digitada), KM inicial, hora inicial, cliente presente,
-     lançou ramal, dispositivo manobrado (disjuntor, chave, religador, transformador...), número e leitura do medidor
-     instalado (o da UC), **foi instalado novo medidor?** (SIM abre,
-     recuados, o número e a leitura do medidor novo), **DITAIS** (obrigatória), KM final, horário final,
-     informações adicionais. No Espelho
-     de Campo: sem troca, o medidor da UC vai para MEDIDOR INSTALADO; na troca, o novo vai para MEDIDOR INSTALADO e
-     o da UC para MEDIDOR RETIRADO.
+   - **Comercial** (ex.: 28 / 709 / 739 / 33 / 798): tipo de serviço, KM inicial, hora inicial, horário final,
+     KM final, número e leitura do medidor instalado, **houve troca de medidor?** (SIM abre, recuados, o número e a leitura
+     do medidor retirado), cliente presente, **DITAIS** (obrigatória), dispositivo manobrado (disjuntor, chave, religador,
+     transformador...), lançou ramal, UTM (pelo GPS, num botão, ou digitada) e informações adicionais. Sem troca, o
+     medidor da UC é o instalado.
    - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem, mais o CALL BACK POSITIVO.
    - **CALL BACK POSITIVO** (só em ocorrência, opcional, logo abaixo do tipo de serviço): SIM esconde todo o resto, inclusive a DITAIS e o
      formulário de fechamento, e deixa só as informações adicionais; a frase vai para INFORMAÇÃO ADICIONAL no PDF. O que
@@ -71,8 +69,8 @@ foi preenchido. Ao encerrar o turno, a folha inteira é salva na hora; o PDF é 
 Segue a folha de papel [design/ex_pdf.jpeg](design/ex_pdf.jpeg), em A4 paisagem e preto e branco: logo do Grupo
 Energisa, identificação da equipe e tabela de 15 linhas com **ITEM, OS/OCORRÊNCIA, CÓDIGO (do serviço),
 KM INICIAL, HORÁRIO INICIAL, HORÁRIO FINAL, KM FINAL, MEDIDOR INSTALADO, LEITURA, MEDIDOR RETIRADO, LEITURA,
-CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz CALL BACK POSITIVO (se SIM), UTM, lançou ramal,
-dispositivo manobrado, DITAIS e informações adicionais. O tipo de serviço não vai para o PDF (a coluna CÓDIGO já diz).
+CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz CALL BACK POSITIVO (se SIM), DITAIS,
+dispositivo manobrado, lançou ramal, UTM e informações adicionais. O tipo de serviço não vai para o PDF (a coluna CÓDIGO já diz).
 No rodapé, produção total e os técnicos cadastrados com o líder marcado. Logo e identificação ficam só na primeira folha. Com
 mais de 15 OSs, cada 15 a mais abrem uma folha que continua a tabela (títulos das colunas repetidos, ITEM seguindo); a
 produção total e os técnicos saem na última. Embaixo de toda folha: data, equipe e "FOLHA 1/2", "FOLHA 2/2"... Nome do arquivo: `Nome1_Nome2_DD-MM-AAAA_N_servicos.pdf` (com a data do turno).

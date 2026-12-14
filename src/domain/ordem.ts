@@ -100,7 +100,7 @@ function ruleError(q: Question, ans: Answer | undefined): string | null {
 export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico {
   const answers: Record<string, Answer> = {};
   for (const q of questionsFor(draft.serviceType)) {
-    // Escondida (ex.: número do medidor novo com "Foi instalado novo medidor?" = NÃO): o que foi digitado antes não vale.
+    // Escondida (ex.: número do medidor retirado com "Houve troca de medidor?" = NÃO): o que foi digitado antes não vale.
     answers[q.id] = isVisible(q, draft.serviceType, draft.answers) ? normalizeAnswer(q, draft.answers[q.id]) : { kind: 'skipped' };
   }
   return {

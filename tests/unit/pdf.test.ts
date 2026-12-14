@@ -37,7 +37,7 @@ function comercial(n: number): OrdemServico {
 
 /**
  * Ocorrência com todas as perguntas respondidas (o pior caso para o espaço da INFORMAÇÃO ADICIONAL): UTM, dispositivo,
- * medidor novo e um relato comprido, tudo em maiúsculas como o app grava.
+ * troca de medidor e um relato comprido, tudo em maiúsculas como o app grava.
  */
 function ocorrenciaCompleta(n: number): OrdemServico {
   return finishedOS(`16438545${n}`, 'OCORRENCIA', '508', {
@@ -50,11 +50,11 @@ function ocorrenciaCompleta(n: number): OrdemServico {
     clientePresente: { kind: 'choice', choice: 'Sim' },
     ramal: { kind: 'choice', choice: 'Sim' },
     dispositivo: { kind: 'text', value: 'TRANSFORMADOR E CHAVE FUSÍVEL' },
-    medidorInstNum: { kind: 'text', value: `UC62${n}` },
-    leituraInst: { kind: 'text', value: '15432' },
-    novoMedidor: { kind: 'choice', choice: 'Sim' },
-    novoMedidorNum: { kind: 'text', value: `N62${n}` },
-    novoLeitura: { kind: 'text', value: '7788' },
+    medidorInstNum: { kind: 'text', value: `N62${n}` },
+    leituraInst: { kind: 'text', value: '7788' },
+    trocaMedidor: { kind: 'choice', choice: 'Sim' },
+    medidorRetNum: { kind: 'text', value: `UC62${n}` },
+    leituraRet: { kind: 'text', value: '15432' },
     horaFin: { kind: 'text', value: '09:40' },
     infoAdicional: { kind: 'text', value: 'ACESSO DIFÍCIL AO POSTE, CHUVA FORTE E CACHORRO SOLTO NO QUINTAL DO CLIENTE, SERVIÇO FEITO COM APOIO DE OUTRA EQUIPE' },
   }, `id-${n}`);

@@ -84,7 +84,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await expect(page.getByTestId('header-info')).toContainText('123456');
   await expect(page.getByText('© Ferracine Prod')).toBeVisible();
 
-  // Comercial sem número (S/N): a tela da OS traz as perguntas de uma vez (sem as do medidor novo, escondidas).
+  // Comercial sem número (S/N): a tela da OS traz as perguntas de uma vez (sem as do medidor retirado, escondidas).
   await novaOS(page, 'comercial', '709');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('709');
@@ -104,7 +104,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await expect(page.getByTestId('os-item')).toContainText('OS 123');
   await expect(page.getByTestId('os-item')).not.toContainText('sem nº');
 
-  // Ocorrência: as mesmas perguntas da comercial, na mesma ordem (o medidor novo escondido); a DITAIS é obrigatória.
+  // Ocorrência: as mesmas perguntas da comercial, na mesma ordem (o medidor retirado escondido); a DITAIS é obrigatória.
   await novaOS(page, 'ocorrencia', '508', '456', null);
   await expect(page.locator('#screen-os [data-question]')).toHaveCount(17);
   await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
@@ -339,12 +339,11 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await expect(page.getByRole('status').last()).toContainText('Nada preenchido à mão');
 });
 
-test('UTM: logo antes do KM; o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
+test('UTM: o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -8.76116, longitude: -63.90043, accuracy: 8 });
   await iniciarTurno(page);
   await novaOS(page, 'ocorrencia', '508', '1');
-  expect(await page.locator('#screen-os [data-question]').evaluateAll((els) => els.slice(0, 4).map((e) => e.getAttribute('data-question')))).toEqual(['tipo', 'callback', 'utm', 'kmIni']);
   await page.locator('#btn-gps-utm').click();
   await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
   await expect(page.getByRole('status').last()).toContainText('precisão de 8 m');
@@ -674,33 +673,43 @@ test('avisos rápidos: sem borda e centralizados sobre o app também no computad
   expect(z).toBeGreaterThan(0);
 });
 
-test('medidores da comercial: o da UC sempre; o novo só com "Foi instalado novo medidor?" = SIM, recuado', async ({ page }) => {
+test('ordem das perguntas na tela: a definitiva do dono, igual nos dois tipos (callback só em ocorrência)', async ({ page }) => {
+  await iniciarTurno(page);
+  const naTela = () => page.locator('#screen-os [data-question]:visible').evaluateAll((els) => els.map((e) => e.getAttribute('data-question')));
+  const meio = ['kmIni', 'horaIni', 'horaFin', 'kmFin', 'medidorInstNum', 'leituraInst', 'trocaMedidor', 'medidorRetNum', 'leituraRet', 'clientePresente', 'ditais', 'dispositivo', 'ramal', 'utm', 'infoAdicional'];
+  await novaOS(page, 'ocorrencia', '508', '1');
+  await marcar(page, 'trocaMedidor', 'Sim');
+  expect(await naTela()).toEqual(['tipo', 'callback', ...meio]);
+  await page.locator('[data-tipo="COMERCIAL"]').click();
+  expect(await naTela()).toEqual(['tipo', ...meio]);
+});
+
+test('medidores: o instalado sempre; o retirado só com "Houve troca de medidor?" = SIM, recuado', async ({ page }) => {
   await iniciarTurno(page);
   await novaOS(page, 'comercial', '709', '55');
-  // Medidor da UC: sempre na tela.
   await expect(page.locator('#q-medidorInstNum')).toBeVisible();
   await expect(page.locator('#q-leituraInst')).toBeVisible();
-  await page.locator('#q-medidorInstNum').fill('uc777');
-  await page.locator('#q-leituraInst').fill('900');
-  const novo = ['novoMedidorNum', 'novoLeitura'].map((id) => page.locator(`[data-question="${id}"]`));
-  for (const el of novo) await expect(el).toBeHidden();
+  await page.locator('#q-medidorInstNum').fill('n62123');
+  await page.locator('#q-leituraInst').fill('0');
+  const retirado = ['medidorRetNum', 'leituraRet'].map((id) => page.locator(`[data-question="${id}"]`));
+  for (const el of retirado) await expect(el).toBeHidden();
 
-  // SIM: número (com o teclado já nele) e leitura do medidor novo, recuados.
-  await marcar(page, 'novoMedidor', 'Sim');
-  for (const el of novo) await expect(el).toBeVisible();
-  await expect(page.locator('#q-novoMedidorNum')).toBeFocused();
-  await expect(novo[0]!).toHaveClass(/ml-6/);
-  await page.locator('#q-novoMedidorNum').fill('n62123');
-  await page.locator('#q-novoLeitura').fill('0');
+  // SIM: número (com o teclado já nele) e leitura do medidor retirado, recuados.
+  await marcar(page, 'trocaMedidor', 'Sim');
+  for (const el of retirado) await expect(el).toBeVisible();
+  await expect(page.locator('#q-medidorRetNum')).toBeFocused();
+  await expect(retirado[0]!).toHaveClass(/ml-6/);
+  await page.locator('#q-medidorRetNum').fill('uc777');
+  await page.locator('#q-leituraRet').fill('900');
 
-  // NÃO: os campos do novo somem e o que foi digitado neles não vale.
-  await marcar(page, 'novoMedidor', 'Não');
-  for (const el of novo) await expect(el).toBeHidden();
+  // NÃO: os campos do retirado somem e o que foi digitado neles não vale.
+  await marcar(page, 'trocaMedidor', 'Não');
+  for (const el of retirado) await expect(el).toBeHidden();
   await salvar(page);
   await page.getByRole('button', { name: 'Ver respostas OS 55' }).click();
   const respostas = page.getByRole('dialog');
-  await expect(respostas).toContainText('UC777');
-  await expect(respostas).not.toContainText('N62123');
+  await expect(respostas).toContainText('N62123');
+  await expect(respostas).not.toContainText('UC777');
 });
 
 test('eletricistas: cadastro igual ao dos técnicos, lista com o nome, matrícula ao lado e Solo/Dupla', async ({ page }) => {
@@ -1295,7 +1304,7 @@ test('voltar do Android na correção do cabeçalho cancela a correção (não f
 test('salvar a OS e abrir outra na hora: a nova continua aberta (o voltar atrasado da anterior não a cancela)', async ({ page }) => {
   await iniciarTurno(page);
   await novaOS(page, 'comercial', '28', '1');
-  await marcar(page, 'novoMedidor', 'Não');
+  await marcar(page, 'trocaMedidor', 'Não');
   await page.locator('#btn-os-save').click();
   await page.locator('#btn-new-servico').click();
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();

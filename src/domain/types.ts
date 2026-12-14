@@ -24,8 +24,8 @@ export interface Question {
   required?: boolean;
   /** Pergunta de segurança dos DITAIS: destacada em "Ver respostas". */
   isDitais?: boolean;
-  /** Coluna própria no Espelho de Campo (fixa, ou conforme as respostas: ex. medidor atual vira "retirado" na troca). */
-  espelho?: EspelhoColumn | ((answers: Record<string, Answer>) => EspelhoColumn);
+  /** Coluna própria no Espelho de Campo. */
+  espelho?: EspelhoColumn;
   /** Rótulo curto na coluna INFORMAÇÃO ADICIONAL do PDF (perguntas sem `espelho`). */
   short?: string;
   /**
@@ -33,7 +33,7 @@ export interface Question {
    * conta, não é validada e não vai ao PDF. Na tela, fica recuada embaixo da pergunta de que depende.
    */
   showIf?: (answers: Record<string, Answer>) => boolean;
-  /** Não vai para o PDF: outra coluna já diz (tipo de serviço: o código; "Foi instalado novo medidor?": os medidores). */
+  /** Não vai para o PDF: outra coluna já diz (tipo de serviço: o código; "Houve troca de medidor?": os medidores). */
   semInfo?: boolean;
   /** Vai para INFORMAÇÃO ADICIONAL sem "Rótulo: " na frente (ex.: a caixa "Informações adicionais": a coluna já diz). */
   semRotulo?: boolean;

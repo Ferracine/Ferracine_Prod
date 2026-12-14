@@ -33,6 +33,24 @@ const respostas: Leitor<Record<string, Answer>> = (v) => (v && typeof v === 'obj
 /** Formulário de fechamento (texto por id do campo); OS gravada antes dele: vazio. */
 const formulario: Leitor<Record<string, string>> = (v) => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
 
+/**
+ * Até a 1.4.27 a troca guardava o medidor da UC em `medidorInstNum` e o novo em `novoMedidorNum`; agora são o instalado e o
+ * retirado, como no PDF. `novoMedidor` só existe no formato antigo: é o que diz que a OS precisa ser convertida.
+ */
+function converterMedidores(raw: unknown): unknown {
+  const os = raw as Partial<OSDraft> | null;
+  if (!os?.answers?.novoMedidor) return raw;
+  const { novoMedidor, novoMedidorNum, novoLeitura, ...answers } = os.answers;
+  answers.trocaMedidor = novoMedidor;
+  if (novoMedidor.kind !== 'choice' || novoMedidor.choice !== 'Sim') return { ...os, answers };
+  const vazia: Answer = { kind: 'skipped' };
+  const { medidorInstNum = vazia, leituraInst = vazia } = answers;
+  Object.assign(answers, { medidorInstNum: novoMedidorNum ?? vazia, leituraInst: novoLeitura ?? vazia, medidorRetNum: medidorInstNum, leituraRet: leituraInst });
+  // EQUIPAMENTO do formulário de fechamento: a escolha continua no mesmo medidor.
+  const equipamento = { medidor: 'medidorRetirado', medidorNovo: 'medidor' }[os.formulario?.equipamento ?? ''];
+  return { ...os, answers, ...(equipamento && { formulario: { ...os.formulario, equipamento } }) };
+}
+
 /** OS em preenchimento (tipo null = ainda não escolhido): tipo desconhecido ou sem respostas, é descartada (em vez de travar a tela da OS). */
 const RASCUNHO: Esquema<OSDraft> = { osNumber: texto, serviceType: (v) => (v === null ? null : tipoServico(v)), serviceCode: texto, answers: respostas, formulario };
 
@@ -43,12 +61,13 @@ const RASCUNHO: Esquema<OSDraft> = { osNumber: texto, serviceType: (v) => (v ===
  */
 const OS: Esquema<OrdemServico> = { id: ID, ...RASCUNHO, serviceType: tipoServico, registradaEm: texto };
 const EDICAO: Esquema<EdicaoOS> = { id: ID, ...RASCUNHO };
+const ordens = (v: unknown) => lista(OS, Array.isArray(v) ? v.map(converterMedidores) : v);
 const RASCUNHO_CABECALHO: Esquema<RascunhoCabecalho> = { dia: texto, dupla: (v) => v === true, header: cabecalhoExato };
 
 /** Folha encerrada: sem cabeçalho válido é descartada (não dá para gerar o PDF). */
 const FOLHA: Esquema<ClosedSheet> = {
   header: cabecalhoExato,
-  ordens: (v) => lista(OS, v),
+  ordens,
   fechadaEm: texto,
   tecnicos: (v) => lista(TECNICO, v),
   baixadaEm: texto,
@@ -58,15 +77,15 @@ const FOLHA: Esquema<ClosedSheet> = {
 const DADOS: Esquema<AppData> = {
   version: (v) => (v === 3 ? 3 : INVALIDO),
   header: normalizeHeader,
-  ordens: (v) => (Array.isArray(v) ? lista(OS, v) : INVALIDO),
-  draft: (v) => montar(RASCUNHO, v) ?? null,
+  ordens: (v) => (Array.isArray(v) ? ordens(v) : INVALIDO),
+  draft: (v) => montar(RASCUNHO, converterMedidores(v)) ?? null,
   sheets: (v) => lista(FOLHA, v).slice(0, SHEETS_KEPT),
   lastHeader: normalizeHeader,
   tecnicos: (v) => lista(TECNICO, v),
   eletricistas: (v) => lista(ELETRICISTA, v),
   reaberta: (v) => montar(FOLHA, v) ?? null,
   tecnicosDaReaberta: (v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []),
-  edicao: (v) => montar(EDICAO, v) ?? null,
+  edicao: (v) => montar(EDICAO, converterMedidores(v)) ?? null,
   rascunhoCabecalho: (v) => montar(RASCUNHO_CABECALHO, v) ?? null,
 };
 

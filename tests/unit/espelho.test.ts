@@ -20,12 +20,11 @@ describe('linhas do Espelho de Campo', () => {
       clientePresente: { kind: 'choice', choice: 'Sim' },
       ramal: { kind: 'choice', choice: 'Não' },
       dispositivo: { kind: 'text', value: 'CHAVE FUSÍVEL' },
-      // Troca: o medidor da UC (M-050) sai em MEDIDOR RETIRADO; o novo (M-100), em MEDIDOR INSTALADO.
-      medidorInstNum: { kind: 'text', value: 'M-050' },
-      leituraInst: { kind: 'text', value: '15432' },
-      novoMedidor: { kind: 'choice', choice: 'Sim' },
-      novoMedidorNum: { kind: 'text', value: 'M-100' },
-      novoLeitura: { kind: 'text', value: '0' },
+      medidorInstNum: { kind: 'text', value: 'M-100' },
+      leituraInst: { kind: 'text', value: '0' },
+      trocaMedidor: { kind: 'choice', choice: 'Sim' },
+      medidorRetNum: { kind: 'text', value: 'M-050' },
+      leituraRet: { kind: 'text', value: '15432' },
       kmFin: { kind: 'text', value: '45235' },
       horaFin: { kind: 'text', value: '09:40' },
       infoAdicional: { kind: 'text', value: 'Cachorro solto' },
@@ -45,7 +44,7 @@ describe('linhas do Espelho de Campo', () => {
         leituraRetirado: '15432',
         clientePresente: 'Sim',
         // Informações adicionais: o relato vai sem rótulo (a coluna já é INFORMAÇÃO ADICIONAL).
-        info: 'UTM: 20L 400962 9031435; Lançou ramal: Não; Disp.: CHAVE FUSÍVEL; Cachorro solto',
+        info: 'Disp.: CHAVE FUSÍVEL; Lançou ramal: Não; UTM: 20L 400962 9031435; Cachorro solto',
       },
     ]);
   });
@@ -54,10 +53,10 @@ describe('linhas do Espelho de Campo', () => {
     const os = finishedOS('1', 'COMERCIAL', '709', {
       medidorInstNum: { kind: 'text', value: 'UC-1' },
       leituraInst: { kind: 'text', value: '42' },
-      novoMedidor: { kind: 'choice', choice: 'Não' },
+      trocaMedidor: { kind: 'choice', choice: 'Não' },
     });
     expect(espelhoRows([os])[0]).toMatchObject({ medidorInstalado: 'UC-1', leituraInstalado: '42', medidorRetirado: '', leituraRetirado: '' });
-    expect(espelhoRows([os])[0]?.info).not.toContain('novo medidor');
+    expect(espelhoRows([os])[0]?.info).toBe('');
   });
 
   it('CALL BACK POSITIVO: com SIM vai só a frase e as informações adicionais; com NÃO, nada dele', () => {

@@ -59,11 +59,10 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     estáveis (`kmIni`, `ditais`...): OSs salvas guardam respostas por id. `espelho: '<coluna>'` liga a resposta a uma
     coluna do PDF; sem coluna, vai para INFORMAÇÃO ADICIONAL com o rótulo `short` (menos as `semInfo`). O número da OS não é pergunta: fica
     em `osNumber` (campo do topo da tela; vazio = S/N).
-  - Perguntas condicionais: `showIf(respostas)` no catálogo (ex.: número/leitura do medidor novo da comercial só com
-    "Foi instalado novo medidor?" = SIM). `espelho` pode ser função das respostas: na troca, o medidor da UC vai para
-    MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
+  - Perguntas condicionais: `showIf(respostas)` no catálogo (ex.: número/leitura do medidor retirado só com
+    "Houve troca de medidor?" = SIM). O medidor instalado é sempre perguntado (sem troca, é o da UC). Escondida não vale:
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` =
-    não vai para o PDF (o tipo de serviço e "Foi instalado novo medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
+    não vai para o PDF (o tipo de serviço e "Houve troca de medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
   - `callback` (CALL BACK POSITIVO, não obrigatória; só em ocorrência, `soEm`; pedido do dono, 14/12/2026): SIM esconde toda pergunta sem `noCallback` (só
     ficam tipo, callback e informações adicionais) e o formulário de fechamento; `finalize` descarta o escondido. No PDF
     vai só a frase, e só com SIM (`soSim`).
@@ -100,14 +99,15 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
   `tecnicosDaReaberta`. `loadData`/`montarDados`: lê, monta tudo pelos **esquemas** e **grava já no formato atual** se
   mudou; dado ilegível não é sobrescrito. Não há conversão de versões antigas (o app ainda não está em produção: as
-  conversões até a 1.4.17 saíram na 1.4.21). Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
+  conversões até a 1.4.17 saíram na 1.4.21), menos uma:
+  `converterMedidores`, para as trocas de medidor gravadas até a 1.4.27 (o novo e o da UC viraram instalado e retirado). Esquemas (`Esquema<T>` + `montar`): um leitor por campo de cada tipo (`DADOS`, `OS`, `RASCUNHO`, `FOLHA`,
   `TECNICO`, `ELETRICISTA`, `CABECALHO`); campo novo no tipo, mesmo opcional, sem leitor **não compila** (se
   compilasse, a primeira abertura o apagaria). Leitor devolve `INVALIDO` para descartar o item (OS sem id, tipo
   desconhecido, técnico com campo que não é texto). A ordem dos campos no esquema é a mesma com que o app grava
   (senão regravaria a cada abertura; há teste). Campo novo no cabeçalho: acrescente em `HEADER_FIELDS` (types.ts).
   Campo novo que só acrescenta fica na v3 (o esquema completa com vazio o que falta): subir a versão faria um APK
   antigo descartar tudo. Mudança incompatível depois de ir para produção: suba a versão e escreva a migração.
-- Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo); o `callback` (`soEm`) fica escondido na comercial.
+- Ocorrência e comercial usam a mesma lista (`PERGUNTAS` no catálogo, ordem definitiva do dono, 14/12/2026); o `callback` (`soEm`) fica escondido na comercial.
 - `src/app.ts`: controlador. Tela derivada do estado (`editingHeader`/sem header → cabeçalho; `editing` → edição;
   `draft` → OS nova; senão painel). OS nova e edição usam a mesma `osScreen` (`src/ui/os-screen.ts`); a OS nova
   grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão
@@ -211,7 +211,7 @@ Regras de negócio que não são óbvias no código:
 - O que vai para o PDF (lista do dono, 30/11/2026): número e código da OS, UTM, KMs, horários, cliente presente, lançou
   ramal, dispositivo, medidores e leituras, DITAIS, CALL BACK POSITIVO (só SIM) e informações adicionais. Sem coluna própria, entra em INFORMAÇÃO
   ADICIONAL ("Rótulo: resposta"; "Informações adicionais" sem rótulo, `semRotulo`). Não vão (`semInfo`): o tipo de
-  serviço (o código já diz) e "Foi instalado novo medidor?" (as colunas de medidor dizem). O formulário não vai.
+  serviço (o código já diz) e "Houve troca de medidor?" (as colunas de medidor dizem). O formulário não vai.
 - Testes de PDF procuram texto direto em `doc.output()` (sem compressão, acentos em latin-1); `flat()` emenda
   linhas quebradas da mesma célula.
 

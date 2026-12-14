@@ -18,7 +18,7 @@ function espelhoRow(os: OrdemServico, item: number): EspelhoRow {
   for (const q of visibleQuestions(os.serviceType, os.answers)) {
     const v = describeAnswer(os.answers[q.id]) ?? '';
     if (!v) continue;
-    if (q.espelho) cols[typeof q.espelho === 'function' ? q.espelho(os.answers) : q.espelho] = v;
+    if (q.espelho) cols[q.espelho] = v;
     else if (q.soSim) {
       if (v === 'Sim') info.push(q.text);
     } else if (!q.semInfo) info.push(q.semRotulo ? v : `${q.short ?? q.text}: ${v}`);

@@ -105,6 +105,28 @@ describe('armazenamento', () => {
     expect(gravacoes).toBe(0);
   });
 
+  it('troca de medidor gravada até a 1.4.27: o novo vira o instalado e o da UC o retirado, em todo lugar que guarda OS', () => {
+    const t = (value: string) => ({ kind: 'text', value });
+    const sim = { kind: 'choice', choice: 'Sim' };
+    const nao = { kind: 'choice', choice: 'Não' };
+    const os = (answers: object, formulario = {}) => ({ id: 'o', osNumber: '7', serviceType: 'COMERCIAL', serviceCode: '709', answers, formulario, registradaEm: 'x' });
+    const antiga = os({ kmIni: t('1'), medidorInstNum: t('UC'), leituraInst: t('900'), novoMedidor: sim, novoMedidorNum: t('NOVO'), novoLeitura: t('0') }, { equipamento: 'medidor' });
+    const nova = { kmIni: t('1'), medidorInstNum: t('NOVO'), leituraInst: t('0'), trocaMedidor: sim, medidorRetNum: t('UC'), leituraRet: t('900') };
+    const folha = { header, ordens: [antiga], fechadaEm: 'x' };
+    const semTroca = os({ medidorInstNum: t('UC'), novoMedidor: nao, novoMedidorNum: { kind: 'skipped' } }, { equipamento: 'medidor' });
+    const incompleta = os({ medidorInstNum: t('UC'), novoMedidor: sim }, { equipamento: 'medidorNovo' });
+    const store = memoryStore({ [STORAGE_KEY]: JSON.stringify({ ...emptyData(), ordens: [antiga, semTroca, incompleta], draft: antiga, edicao: antiga, sheets: [folha], reaberta: folha }) });
+    const d = loadData(store);
+    for (const o of [d.ordens[0], d.draft, d.edicao, d.sheets[0]?.ordens[0], d.reaberta?.ordens[0]]) {
+      expect(o?.answers).toEqual(nova);
+      expect(o?.formulario).toEqual({ equipamento: 'medidorRetirado' }); // a escolha continua no mesmo medidor
+    }
+    expect(d.ordens[1]).toMatchObject({ answers: { medidorInstNum: t('UC'), trocaMedidor: nao }, formulario: { equipamento: 'medidor' } });
+    expect(d.ordens[2]).toMatchObject({ answers: { medidorInstNum: { kind: 'skipped' }, medidorRetNum: t('UC') }, formulario: { equipamento: 'medidor' } });
+    // Abrir de novo não converte outra vez.
+    expect(loadData(store)).toEqual(d);
+  });
+
   it('técnicos, eletricistas e cabeçalho: item com campo que não é texto sai; campo extra sai; campo novo do cabeçalho vem vazio', () => {
     const salvo = {
       ...emptyData(),
