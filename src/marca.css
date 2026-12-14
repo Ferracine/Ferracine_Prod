@@ -1,15 +1,8 @@
 /* O logo, o nome e a situação do turno no topo do app separado, nos temas clássicos (main.ts, mostrarMarca). */
-[data-estilo='win98'] .barra-app .selo-status {
-  background: var(--w-face);
-  border: none;
-  color: var(--w-face-fg);
-  box-shadow: var(--bisel-painel);
-}
 [data-estilo='xp'] .barra-app h1 {
   color: #ffffff;
   border-color: rgb(255 255 255 / 0.4);
-  font-family: 'Trebuchet MS', 'PT Sans', Tahoma, sans-serif;
-  text-shadow: var(--xp-titulo-sombra);
+  text-shadow: 1px 1px #0a1883;
 }
 [data-estilo='xp'] .barra-app .selo-status {
   background: var(--xp-face);

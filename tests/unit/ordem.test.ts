@@ -183,7 +183,7 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.isUnchanged({ ...comercial, answers: { medidorRetNum: { kind: 'text', value: 'N1' } } })).toBe(true);
   });
 
-  it('CALL BACK POSITIVO = SIM: salva sem DITAIS e só guarda o tipo, o callback e as informações adicionais', () => {
+  it('CALL BACK POSITIVO = SIM: salva sem DITAIS e guarda só o que continua na tela', () => {
     const d = rascunho('OCORRENCIA');
     const answers: Record<string, Answer> = {
       tipo: { kind: 'text', value: 'FALTA' },
@@ -195,10 +195,10 @@ describe('OS nova (tela da OS)', () => {
     const com = (choice: 'Sim' | 'Não') => ordem.createOS({ ...d, serviceCode: '508', formulario: { causa: 'GALHO' }, answers: { ...answers, callback: { kind: 'choice', choice } } }, 'x', agora);
     const r = com('Sim');
     if (!r.ok) throw new Error(r.error);
-    expect(Object.keys(r.os.answers).filter((id) => r.os.answers[id]?.kind !== 'skipped')).toEqual(['tipo', 'callback', 'infoAdicional']);
+    expect(Object.keys(r.os.answers).filter((id) => r.os.answers[id]?.kind !== 'skipped')).toEqual(['tipo', 'callback', 'kmIni', 'infoAdicional']);
     expect(r.os.formulario).toEqual({});
     expect(ordem.faltaObrigatoria(r.os)).toBe(false);
-    expect(ordem.answerRows(r.os).map((x) => x.display)).toEqual(['FALTA', 'Sim', 'LIGOU']);
+    expect(ordem.answerRows(r.os).filter((x) => !x.skipped).map((x) => x.display)).toEqual(['FALTA', 'Sim', '10', 'LIGOU']);
     // Comercial não tem callback: o SIM que sobrou da troca de tipo não esconde nada nem é guardado.
     const trocada = ordem.createOS({ ...d, serviceType: 'COMERCIAL', serviceCode: '709', answers: { ...answers, ...DITAIS_NAO, callback: { kind: 'choice', choice: 'Sim' } } }, 'x', agora);
     if (!trocada.ok) throw new Error(trocada.error);

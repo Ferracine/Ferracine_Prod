@@ -235,12 +235,15 @@ test('o código do serviço preenche "Qual tipo de serviço?" pelo banco do tipo
   await expect(page.getByRole('dialog')).toContainText('TROCA DE MEDIDOR');
 });
 
-test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem DITAIS; NÃO mantém tudo, com o que foi digitado', async ({ page }) => {
+/** O que continua na tela com CALL BACK POSITIVO = SIM. */
+const COM_CALLBACK = ['tipo', 'callback', 'kmIni', 'horaIni', 'horaFin', 'kmFin', 'medidorInstNum', 'leituraInst', 'infoAdicional'];
+
+test('CALL BACK POSITIVO: SIM deixa só KM, horários, medidor instalado e informações adicionais e salva sem DITAIS; NÃO mantém tudo, com o que foi digitado', async ({ page }) => {
   await iniciarTurno(page);
   await novaOS(page, 'ocorrencia', '508', '77', null);
   await page.locator('#q-kmIni').fill('45210');
   await marcar(page, 'callback', 'Sim');
-  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(COM_CALLBACK);
   await expect(page.locator('#formulario-os')).toBeHidden();
   // Comercial não tem callback: trocar o tipo mostra todo o resto, mesmo com o SIM marcado; voltar esconde de novo.
   await page.locator('[data-tipo="COMERCIAL"]').click();
@@ -248,7 +251,7 @@ test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem 
   expect(await visiveis(page)).not.toContain('callback');
   await expect(page.locator('#formulario-os')).toBeVisible();
   await page.locator('[data-tipo="OCORRENCIA"]').click();
-  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(COM_CALLBACK);
   // NÃO (e desmarcar) devolve tudo como estava, sem abrir o teclado em campo nenhum.
   await marcar(page, 'callback', 'Não');
   expect(await visiveis(page)).toHaveLength(15);
@@ -261,13 +264,13 @@ test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem 
   await page.locator('#q-infoAdicional').fill('cliente confirmou');
   // O app fechou no meio: reabre igual.
   await page.reload();
-  expect(await visiveis(page)).toEqual(['tipo', 'callback', 'infoAdicional']);
+  expect(await visiveis(page)).toEqual(COM_CALLBACK);
   await expect(page.locator('#formulario-os')).toBeHidden();
   await salvar(page);
   await expect(page.getByTestId('os-item')).toHaveCount(1);
   await expect(page.getByTestId('os-item')).not.toContainText('falta DITAIS');
   await page.getByRole('button', { name: 'Ver respostas OS 77' }).click();
-  for (const x of ['CALL BACK POSITIVO', 'CLIENTE CONFIRMOU']) await expect(page.getByRole('dialog')).toContainText(x);
+  for (const x of ['CALL BACK POSITIVO', '45210', 'CLIENTE CONFIRMOU']) await expect(page.getByRole('dialog')).toContainText(x);
 });
 
 test('formulário de fechamento da ocorrência: abaixo das informações adicionais, com o que vem da OS, Copiar e Limpar', async ({ page, context }) => {
@@ -1031,7 +1034,7 @@ test('OSs concluídas: o botão inverte a ordem (crescente ↔ decrescente), man
 test('temas Windows: Cancelar turno mantém o texto vermelho do esquema ao lado do Encerrar (botões da mesma face)', async ({ page }) => {
   await iniciarTurno(page);
   const cor = (sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).color);
-  for (const [estilo, perigo] of [['win98', 'rgb(128, 0, 0)'], ['xp', 'rgb(176, 38, 11)'], ['win10', 'rgb(158, 4, 0)']] as const) {
+  for (const [estilo, perigo] of [['xp', 'rgb(176, 38, 11)'], ['win10', 'rgb(158, 4, 0)']] as const) {
     await page.evaluate((e) => localStorage.setItem('ferramentas:estilo', e), estilo);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-estilo', estilo);
@@ -1087,7 +1090,7 @@ test('tema claro e escuro: alterna e fica salvo', async ({ page }) => {
   await expect(html).toHaveAttribute('data-theme', trocado);
 });
 
-test('temas: o botão abre a lista (3 paletas modernas e 3 Windows, em ordem cronológica); escolha fica salva e combina com claro/escuro', async ({ page }) => {
+test('temas: o botão abre a lista (3 paletas modernas e 2 Windows, em ordem cronológica); escolha fica salva e combina com claro/escuro', async ({ page }) => {
   await page.goto('/');
   const html = page.locator('html');
   const card = page.locator('#screen-header .card').first();
@@ -1098,28 +1101,36 @@ test('temas: o botão abre a lista (3 paletas modernas e 3 Windows, em ordem cro
     await page.getByRole('dialog').getByRole('button', { name: new RegExp(nome) }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   };
-  // Padrão: Tema 1, cantos arredondados; a lista mostra os 6 e marca o atual.
+  // Padrão: Tema 1, cantos arredondados; a lista mostra os 5 e marca o atual.
   await expect(html).toHaveAttribute('data-estilo', 'moderno');
   expect(await estilo('border-radius')).not.toBe('0px');
   await page.locator('#estilo-toggle').click();
-  await expect(page.locator('[data-estilo-opcao]')).toHaveCount(6);
-  expect(await page.locator('[data-estilo-opcao]').evaluateAll((els) => els.map((e) => e.getAttribute('data-estilo-opcao')))).toEqual(['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10']);
+  await expect(page.locator('[data-estilo-opcao]')).toHaveCount(5);
+  expect(await page.locator('[data-estilo-opcao]').evaluateAll((els) => els.map((e) => e.getAttribute('data-estilo-opcao')))).toEqual(['moderno', 'floresta', 'sol-forte', 'xp', 'win10']);
   await expect(page.locator('[data-estilo-opcao="moderno"]')).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('dialog').getByRole('button', { name: 'Fechar', exact: true }).click();
   await expect(html).toHaveAttribute('data-estilo', 'moderno'); // abrir a lista não troca nada
 
-  // Windows 98: cantos retos e relevo; o claro/escuro continua independente.
-  await escolher('Tema 4: Windows 98');
-  await expect(html).toHaveAttribute('data-estilo', 'win98');
-  expect(await estilo('border-radius')).toBe('0px');
-  expect(await estilo('box-shadow')).toContain('inset');
+  // Windows XP: um visual só, sem o botão de claro/escuro, mesmo com o escuro escolhido; ele volta nos outros temas.
+  await page.locator('#theme-toggle').click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await escolher('Tema 4: Windows XP');
+  await expect(html).toHaveAttribute('data-estilo', 'xp');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('#theme-toggle')).toBeHidden();
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await escolher('Tema 1: Safira');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.locator('#theme-toggle').click();
+
+  // O claro/escuro é independente do estilo.
+  await escolher('Tema 5: Windows 10');
   const fundoClaro = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.locator('#theme-toggle').click();
-  await expect(html).toHaveAttribute('data-estilo', 'win98');
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe(fundoClaro);
 
   // Windows 10: cantos retos, borda de 1px e sem relevo no cartão; janela com borda na cor de destaque.
-  await escolher('Tema 6: Windows 10');
   await expect(html).toHaveAttribute('data-estilo', 'win10');
   expect(await estilo('border-radius')).toBe('0px');
   expect(await estilo('border-top-width')).toBe('1px');

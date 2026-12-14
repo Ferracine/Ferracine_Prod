@@ -31,9 +31,10 @@ houver, só serve para o app se atualizar.
      transformador...), lançou ramal, UTM (pelo GPS, num botão, ou digitada) e informações adicionais. Sem troca, o
      medidor da UC é o instalado.
    - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem, mais o CALL BACK POSITIVO.
-   - **CALL BACK POSITIVO** (só em ocorrência, opcional, logo abaixo do tipo de serviço): SIM esconde todo o resto, inclusive a DITAIS e o
-     formulário de fechamento, e deixa só as informações adicionais; a frase vai para INFORMAÇÃO ADICIONAL no PDF. O que
-     já tinha sido preenchido nos campos escondidos não é salvo. NÃO mantém tudo como está e não vai para o PDF.
+   - **CALL BACK POSITIVO** (só em ocorrência, opcional, logo abaixo do tipo de serviço): SIM deixa só KM e horários (inicial e final),
+     número e leitura do medidor instalado e as informações adicionais; o resto some, inclusive a DITAIS e o formulário de
+     fechamento. A frase vai para INFORMAÇÃO ADICIONAL no PDF. O que já tinha sido preenchido nos campos escondidos não é
+     salvo. NÃO mantém tudo como está e não vai para o PDF.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).
    - Abaixo das informações adicionais fica o **formulário de fechamento**, com **Copiar** e **Limpar** (não vai para o
      PDF). Comercial: número, correntes, tensões e fases do cliente. Ocorrência: OC, equipamento (dispositivo manobrado
@@ -77,22 +78,18 @@ produção total e os técnicos saem na última. Embaixo de toda folha: data, eq
 
 ### Aparência
 
-Seis temas, cada um com variante clara e escura e paleta própria (nenhum usa as cores do logo). O botão da paleta,
+Cinco temas, cada um com paleta própria, clara e escura (o Windows XP só tem a clara) (nenhum usa as cores do logo). O botão da paleta,
 no topo, abre a lista com prévia de cada tema e um seletor Claro/Escuro; o do sol/lua troca claro e escuro (sem
 escolha, segue o celular):
 - **Paletas modernas**: **Tema 1 – Safira & Violeta** (padrão), **Tema 2 – Esmeralda & Ouro** e **Tema 3 – Alto
   Contraste** (branco para sol forte, preto OLED no escuro, bordas de 2 px).
-- **Temas clássicos**, com as cores e os botões dos próprios sistemas (valores do registro/INI e dos bitmaps do
-  sistema; pesquisa de 27/11/2026). Todo botão tem a face do sistema; o principal se distingue como no Windows
-  (moldura preta no 98, anel azul no XP, cor de destaque no 10). Em ordem cronológica:
-  - **Tema 4 – Windows 98**: esquema "Windows Standard" (área de trabalho `#008080`, face `#C0C0C0`, título
-    `#000080 → #1084D0`); escuro = "High Contrast Black".
-  - **Tema 5 – Windows XP**: Luna azul no visual do Craft Panel (topo como barra de título, painéis do Explorer, balões
-    amarelos, seta do XP nas listas e rodapé como barra de status), com valores do tema XP do
-    [classic-stylesheets](https://github.com/nielssp/classic-stylesheets), de Niels Sonnich Poulsen (MIT); escuro = Royale
-    Noir, que no XP só escurece moldura, barras e área de trabalho (janelas e botões continuam claros). Sem verde:
-    o destaque é o azul do próprio sistema.
-  - **Tema 6 – Windows 10**: claro e escuro do Windows 10, botão cinza de 20% com borda de 2px no hover, botão de
+- **Temas clássicos**, com as cores e os botões dos próprios sistemas. Todo botão tem a face do sistema; o principal se distingue como no Windows
+  (anel azul no XP, cor de destaque no 10). Em ordem cronológica:
+  - **Tema 4 – Windows XP**: o mesmo visual do Craft Panel (a página é uma janela com barra de título, moldura azul, corpo
+    bege e barra de status; painéis do Explorer, balões amarelos), com os valores do tema XP do
+    [classic-stylesheets](https://github.com/nielssp/classic-stylesheets), de Niels Sonnich Poulsen (MIT). Um visual só: nele
+    o botão de claro/escuro some, e a escolha volta a valer nos outros temas.
+  - **Tema 5 – Windows 10**: claro e escuro do Windows 10, botão cinza de 20% com borda de 2px no hover, botão de
     destaque `#0078D7`, raio 0, Segoe UI (Selawik offline).
 
 O logo do Grupo Energisa aparece no topo do app e no PDF (o PDF não muda com o tema); a prancheta é o ícone do app

@@ -64,8 +64,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` =
     não vai para o PDF (o tipo de serviço e "Houve troca de medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
   - `callback` (CALL BACK POSITIVO, não obrigatória; só em ocorrência, `soEm`; pedido do dono, 14/12/2026): SIM esconde toda pergunta sem `noCallback` (só
-    ficam tipo, callback e informações adicionais) e o formulário de fechamento; `finalize` descarta o escondido. No PDF
-    vai só a frase, e só com SIM (`soSim`).
+    ficam tipo, callback, KM e horários, medidor instalado com a leitura e informações adicionais) e o formulário de fechamento; `finalize` descarta o escondido. No PDF, do
+    callback vai só a frase, e só com SIM (`soSim`).
   - `servicos.ts`: banco de códigos por tipo: comerciais da lista "TME SIATE" (vale sobre o POP 006) e ocorrências do
     POP 006 (nenhum código nos dois). Os PDFs de origem não ficam no projeto (documentos da Energisa;
     `/*.pdf` no .gitignore evita publicar um novo por engano). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
@@ -149,15 +149,11 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   sai com `autocapitalize="characters"` e `forceUppercase` (main.ts) converte o digitado para maiúsculas. Não use `innerHTML`
   com dado do usuário. Ícones vêm do `lucide` 1.x por import nomeado.
   `os-screen.ts` é a tela da OS (nova e lápis). O cabeçalho não é redesenhado ao cadastrar técnicos (para não perder o digitado).
-- Temas clássicos, em ordem cronológica (`win98`, `xp`, `win10`; o Windows 3.1 saiu na 1.4.18 e quem o usava volta
-  ao padrão): cores e desenho dos próprios sistemas, com a fonte de cada valor no comentário do topo da seção em
-  `styles.css` e o relatório em `reports/Paletas e botões dos temas Windows.md` (fora do git). O 98 declara as cores do sistema (`--w-face`, `--w-hilight`, `--w-shadow`, `--w-dk`,
-  `--w-window`, `--w-sel`, `--w-gray`...) e os biséis (`--bisel`, `--bisel-padrao`, `--bisel-ativo`, `--bisel-campo`...),
-  e as regras usam só elas. Todo botão tem a face do sistema; o principal (`.btn-primary`) é o "botão padrão".
-  Escuros: High Contrast Black (98), Royale Noir (XP: só moldura/barras escuras, janelas claras) e o escuro do 10. No XP
-  e no 10 o destaque (`--accent*`) é um azul do próprio sistema, não verde; no 10 só `.btn-primary` tem a cor de
-  destaque (o `btn('accent')` é botão comum, como no 98/XP). O XP claro segue o visual do `s_Craft_Panel` (valores do
-  classic-stylesheets, MIT; o CSS dele não é usado). Ganchos além dos de baixo: `.grupo`/`.grupo-titulo` (cartões do
+- Temas clássicos (`xp`, `win10`; o Windows 3.1 saiu na 1.4.18 e o 98 na 1.4.29, e quem os usava volta ao padrão): cores e
+  desenho dos próprios sistemas. Todo botão tem a face do sistema; o principal (`.btn-primary`) é o "botão padrão". **O XP é
+  igual ao do `s_Craft_Panel`** (pedido do Bruno, 14/12/2026): mudou `craftpanel/static/xp.css` ou `style.css`, traga o valor para cá.
+  Não tem variante escura (`soClaro` em `theme.ts` + o script de `pagina.html`): `data-theme` fica `light` e o botão do topo some.
+  O destaque (`--accent*`) é um azul do próprio sistema, não verde; no 10 só `.btn-primary` tem a cor de destaque. Ganchos além dos de baixo: `.grupo`/`.grupo-titulo` (cartões do
   painel), `.cabecalho-tela` (topo da tela da OS), `.balao`/`.balao-<tipo>` (avisos rápidos), `.rodape-app`, `.painel`
   (item de lista/bloco), `.faixa-cabecalho`, `.janela-rodape`, `.selo-status`, `.aviso` (aviso de atualização) e
   `.sobre-app` (texto direto sobre o fundo do app, cor `--sobre-app`). Família de botão: `btn()` põe
@@ -166,8 +162,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - Aparência em dois eixos (`theme` do kit + script no `<head>` do index.html, que aplica antes da pintura): **estilo**
   `data-estilo` (chave `ferramentas:estilo`) e **claro/escuro** `data-theme` (chave `ferramentas:theme`; as antigas `ferracine_prod:*` são lidas uma vez, `temaAntigo` no app.json; sem
   escolha, segue o celular). Temas em `ESTILOS`: paletas modernas `moderno` (Safira & Violeta, padrão), `floresta`
-  (Esmeralda & Ouro) e `sol-forte` (Alto Contraste); clássicos `win98`, `xp` e `win10`. Id
-  desconhecido (temas removidos, como o `win31`) volta a `moderno`. **Nenhum tema usa as cores do logo**: cada um
+  (Esmeralda & Ouro) e `sol-forte` (Alto Contraste); clássicos `xp` e `win10`. Id
+  desconhecido (temas removidos, como `win31` e `win98`) volta a `moderno`. **Nenhum tema usa as cores do logo**: cada um
   define a própria paleta completa em `styles.css` (`--brand*`, `--accent*`, `--danger-*` → `rose-*`, `--ok/--warn/--err`,
   superfícies e textos), ligadas às utilidades do Tailwind por `@theme inline` (`bg-brand-600`, `bg-accent-600`,
   `bg-rose-600`...). O padrão fica em `@layer base` (`:root, [data-estilo]`); os demais temas, fora de `@layer` (vencem

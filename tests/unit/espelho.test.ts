@@ -57,10 +57,10 @@ describe('linhas do Espelho de Campo', () => {
     expect(espelhoRows([os])[0]?.info).toBe('');
   });
 
-  it('CALL BACK POSITIVO: com SIM vai só a frase e as informações adicionais; com NÃO, nada dele', () => {
+  it('CALL BACK POSITIVO: com SIM vão a frase, KM, horários, medidor instalado e as informações adicionais; com NÃO, nada dele', () => {
     const respostas = { utm: { kind: 'text', value: '20L 1 2' }, kmIni: { kind: 'text', value: '10' }, infoAdicional: { kind: 'text', value: 'CLIENTE AVISADO' } } as const;
     const sim = finishedOS('1', 'OCORRENCIA', '508', { ...respostas, callback: { kind: 'choice', choice: 'Sim' } });
-    expect(espelhoRows([sim])[0]).toMatchObject({ kmIni: '', info: 'CALL BACK POSITIVO; CLIENTE AVISADO' });
+    expect(espelhoRows([sim])[0]).toMatchObject({ kmIni: '10', info: 'CALL BACK POSITIVO; CLIENTE AVISADO' });
     const nao = finishedOS('1', 'OCORRENCIA', '508', { ...respostas, callback: { kind: 'choice', choice: 'Não' } });
     expect(espelhoRows([nao])[0]).toMatchObject({ kmIni: '10', info: 'UTM: 20L 1 2; CLIENTE AVISADO' });
   });

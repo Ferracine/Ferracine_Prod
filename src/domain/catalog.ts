@@ -22,7 +22,7 @@ function escolha(answers: Record<string, Answer>, id: string): Choice | undefine
 /** "Houve troca de medidor?" = SIM: há também o medidor retirado. */
 export const trocou = (a: Record<string, Answer>) => escolha(a, 'trocaMedidor') === 'Sim';
 
-/** "CALL BACK POSITIVO" = SIM (só em ocorrência): a OS fica só com o tipo e as informações adicionais, sem formulário de fechamento. */
+/** "CALL BACK POSITIVO" = SIM (só em ocorrência): a OS fica só com as perguntas `noCallback`, sem formulário de fechamento. */
 export const callbackPositivo = (type: ServiceType, a: Record<string, Answer>) => type === 'OCORRENCIA' && escolha(a, 'callback') === 'Sim';
 
 /** Pergunta preenchida sozinha pelo código do serviço (`servicos.ts`). */
@@ -34,15 +34,15 @@ export const TIPO_SERVICO = 'tipo';
  */
 export const PERGUNTAS: readonly Question[] = [
   { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', semInfo: true, noCallback: true },
-  // SIM esconde tudo o que vem abaixo, menos as informações adicionais (`isVisible`).
+  // SIM deixa só as `noCallback`: KM, horários, medidor instalado e informações adicionais (`isVisible`).
   { id: 'callback', text: 'CALL BACK POSITIVO', type: 'yesno', soEm: 'OCORRENCIA', soSim: true, noCallback: true },
-  { id: 'kmIni', text: 'Deseja informar o KM inicial?', type: 'text', placeholder: 'Ex: 45210', input: 'numeric', espelho: 'kmIni' },
-  { id: 'horaIni', text: 'Deseja informar a hora inicial?', type: 'text', placeholder: 'Ex: 08:15', input: 'time', espelho: 'horaIni' },
-  { id: 'horaFin', text: 'Deseja informar o horário final?', type: 'text', placeholder: 'Ex: 09:40', input: 'time', espelho: 'horaFin' },
-  { id: 'kmFin', text: 'Deseja informar o KM final?', type: 'text', placeholder: 'Ex: 45235', input: 'numeric', espelho: 'kmFin' },
+  { id: 'kmIni', text: 'Deseja informar o KM inicial?', type: 'text', placeholder: 'Ex: 45210', input: 'numeric', espelho: 'kmIni', noCallback: true },
+  { id: 'horaIni', text: 'Deseja informar a hora inicial?', type: 'text', placeholder: 'Ex: 08:15', input: 'time', espelho: 'horaIni', noCallback: true },
+  { id: 'horaFin', text: 'Deseja informar o horário final?', type: 'text', placeholder: 'Ex: 09:40', input: 'time', espelho: 'horaFin', noCallback: true },
+  { id: 'kmFin', text: 'Deseja informar o KM final?', type: 'text', placeholder: 'Ex: 45235', input: 'numeric', espelho: 'kmFin', noCallback: true },
   // Sem troca, o medidor da UC; na troca, o novo. SIM em "Houve troca de medidor?" abre o retirado.
-  { id: 'medidorInstNum', text: 'Digite o número do medidor instalado', type: 'text', placeholder: 'Nº do medidor...', espelho: 'medidorInstalado' },
-  { id: 'leituraInst', text: 'Qual a leitura do medidor instalado?', type: 'text', placeholder: 'Leitura atual...', input: 'decimal', espelho: 'leituraInstalado' },
+  { id: 'medidorInstNum', text: 'Digite o número do medidor instalado', type: 'text', placeholder: 'Nº do medidor...', espelho: 'medidorInstalado', noCallback: true },
+  { id: 'leituraInst', text: 'Qual a leitura do medidor instalado?', type: 'text', placeholder: 'Leitura atual...', input: 'decimal', espelho: 'leituraInstalado', noCallback: true },
   { id: 'trocaMedidor', text: 'Houve troca de medidor?', type: 'yesno', semInfo: true },
   { id: 'medidorRetNum', text: 'Digite o número do medidor retirado', type: 'text', placeholder: 'Nº do medidor retirado...', espelho: 'medidorRetirado', showIf: trocou },
   { id: 'leituraRet', text: 'Qual a leitura do medidor retirado?', type: 'text', placeholder: 'Leitura do medidor retirado...', input: 'decimal', espelho: 'leituraRetirado', showIf: trocou },

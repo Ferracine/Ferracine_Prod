@@ -14,14 +14,14 @@ test('no APK separado: logo e nome no topo, e os dados e o tema das versões já
   await page.addInitScript((json) => {
     localStorage.setItem('ferracine_prod:v3', json);
     localStorage.setItem('ferracine_prod:v3:seq', '5');
-    localStorage.setItem('ferracine_prod:estilo', 'xp');
+    localStorage.setItem('ferracine_prod:estilo', 'win10');
     localStorage.setItem('ferracine_prod:theme', 'dark');
   }, estado('NOITE'));
   await page.goto('/');
   await expect(page.locator('#screen-dashboard')).toBeVisible();
   await expect(page.locator('.barra-app img')).toHaveAttribute('alt', 'Grupo Energisa');
   await expect(page.locator('.barra-app h1')).toHaveText('Folha de Produção');
-  await expect(page.locator('html')).toHaveAttribute('data-estilo', 'xp');
+  await expect(page.locator('html')).toHaveAttribute('data-estilo', 'win10');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('#link-inicio')).toHaveCount(0);
 });
