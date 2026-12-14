@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
-import { autoTable, type CellHookData, type RowInput, type UserOptions } from 'jspdf-autotable';
-import logoPng from 'kit-campo/assets/energisa-pdf.png?inline';
+import type { CellHookData, RowInput, UserOptions } from 'jspdf-autotable';
+import { block as bloco, ESTILO_BASE, type Folha, pen, rodapePaginas, titulo } from 'kit-campo/pdf-base';
 import { type EspelhoRow, espelhoRows } from './domain/espelho';
 import { formatDateBR, formatHorario } from './domain/format';
 import type { OrdemServico, ShiftHeader, Tecnico } from './domain/types';
@@ -9,67 +9,19 @@ import type { OrdemServico, ShiftHeader, Tecnico } from './domain/types';
  * Espelho de Campo idêntico à folha de papel (design/ex_pdf.jpeg): A4 paisagem, preto e branco, um bloco
  * contínuo de tabelas. As larguras das colunas foram medidas na foto e somam a largura útil (281 mm) em cada tabela.
  * Logo e identificação só na primeira folha (é um documento só); toda folha leva data, equipe e "FOLHA n/N" embaixo.
+ * O logo, o título e o rodapé de cada folha são os do kit (`pdf-base`), com as medidas daqui.
  */
 
-type RGB = [number, number, number];
-const BLACK: RGB = [0, 0, 0];
 const MARGIN = { top: 10, left: 8, right: 8, bottom: 8 };
 const LARGURA_UTIL = 297 - MARGIN.left - MARGIN.right;
 /** Linhas de cada folha, como no papel; a 16ª OS abre uma folha nova, que continua a tabela. */
 const LINHAS_FOLHA = 15;
-const FONT = 'helvetica';
-
-const BASE: UserOptions['styles'] = {
-  font: FONT,
-  fontSize: 8,
-  textColor: BLACK,
-  lineColor: BLACK,
-  lineWidth: 0.3,
-  cellPadding: 1,
-  valign: 'middle',
-  // Nada é cortado: o PDF é o único registro das respostas, então texto longo quebra linha.
-  overflow: 'linebreak',
-};
+const BASE: UserOptions['styles'] = { ...ESTILO_BASE, fontSize: 8, cellPadding: 1 };
+const FOLHA: Folha = { margin: MARGIN, largura: LARGURA_UTIL, estilo: BASE };
 const LABEL = { fontStyle: 'bold' as const, fontSize: 7 };
 
-function finalY(doc: jsPDF): number {
-  return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-}
-
 /** Tabela "grudada" na anterior, como na folha (sem espaço entre os blocos). */
-function block(doc: jsPDF, options: UserOptions, startY = finalY(doc)): void {
-  autoTable(doc, { startY, margin: MARGIN, theme: 'grid', styles: BASE, tableWidth: LARGURA_UTIL, ...options });
-}
-
-function pen(doc: jsPDF, size: number, bold = true): void {
-  doc.setFont(FONT, bold ? 'bold' : 'normal');
-  doc.setFontSize(size);
-}
-
-/** Logo à esquerda (ocupando duas linhas) + DEPARTAMENTO DE OPERAÇÃO / ESPELHO DE CAMPO. */
-function titulo(doc: jsPDF): void {
-  // Linhas um pouco mais altas que na folha para o logo (mais "quadrado" que o impresso) ocupar a célula.
-  const title = { fontStyle: 'bold' as const, fontSize: 7.5, halign: 'center' as const, minCellHeight: 6.8 };
-  const logo = doc.getImageProperties(logoPng);
-  const ratio = logo.width / logo.height;
-  block(
-    doc,
-    {
-      columnStyles: { 0: { cellWidth: 52.7 }, 1: { cellWidth: 228.3 } },
-      body: [
-        [{ content: '', rowSpan: 2 }, { content: 'DEPARTAMENTO DE OPERAÇÃO', styles: title }],
-        [{ content: 'ESPELHO DE CAMPO', styles: title }],
-      ],
-      didDrawCell: ({ cell, column, row, section }: CellHookData) => {
-        if (section !== 'body' || column.index !== 0 || row.index !== 0) return;
-        const w = Math.min((cell.height - 1.6) * ratio, cell.width - 3);
-        const h = w / ratio;
-        doc.addImage(logoPng, 'PNG', cell.x + (cell.width - w) / 2, cell.y + (cell.height - h) / 2, w, h);
-      },
-    },
-    MARGIN.top,
-  );
-}
+const block = (doc: jsPDF, options: UserOptions, startY?: number) => bloco(doc, FOLHA, options, startY);
 
 /** NOME / MAT / EQUIPE|VIATURA / DATA|HORARIO / BODYCAM|BODYCAM2, rótulo e valor lado a lado. */
 function identificacao(doc: jsPDF, h: ShiftHeader): void {
@@ -216,19 +168,8 @@ function rodape(doc: jsPDF, h: ShiftHeader, total: number, tecnicos: readonly Te
   });
 }
 
-/** Embaixo de toda folha: data e equipe à esquerda, "FOLHA n/N" à direita (folhas soltas continuam identificáveis). */
-function rodapePaginas(doc: jsPDF, h: ShiftHeader): void {
-  const total = doc.getNumberOfPages();
-  const { width, height } = doc.internal.pageSize;
-  const y = height - MARGIN.bottom / 2;
-  const turno = [`DATA: ${formatDateBR(h.data)}`, h.equipe ? `EQUIPE: ${h.equipe}` : ''].filter(Boolean).join('   |   ');
-  for (let p = 1; p <= total; p++) {
-    doc.setPage(p);
-    pen(doc, 7);
-    doc.text(turno, MARGIN.left, y);
-    doc.text(`FOLHA ${p}/${total}`, width - MARGIN.right, y, { align: 'right' });
-  }
-}
+/** Data e equipe, embaixo de toda folha. */
+const turno = (h: ShiftHeader) => [`DATA: ${formatDateBR(h.data)}`, h.equipe ? `EQUIPE: ${h.equipe}` : ''].filter(Boolean).join('   |   ');
 
 /**
  * PDF do Espelho de Campo (A4 paisagem), idêntico ao modelo de papel. Até 15 OSs, uma folha; acima disso, mais
@@ -242,7 +183,8 @@ export function buildSheetPdf(header: ShiftHeader, ordens: readonly OrdemServico
   for (let f = 0; f < folhas; f++) {
     const pagina = linhas.slice(f * LINHAS_FOLHA, (f + 1) * LINHAS_FOLHA);
     if (f === 0) {
-      titulo(doc);
+      // Linhas um pouco mais altas que na folha para o logo (mais "quadrado" que o impresso) ocupar a célula.
+      titulo(doc, FOLHA, 'ESPELHO DE CAMPO', { fontSize: 7.5, altura: 6.8, coluna: 52.7, folga: { altura: 1.6, largura: 3 } });
       identificacao(doc, header);
       tabelaServicos(doc, pagina, 1);
     } else {
@@ -251,6 +193,6 @@ export function buildSheetPdf(header: ShiftHeader, ordens: readonly OrdemServico
     }
   }
   rodape(doc, header, ordens.length, tecnicos);
-  rodapePaginas(doc, header);
+  rodapePaginas(doc, FOLHA, turno(header), { fontSize: 7, negrito: true, distancia: MARGIN.bottom / 2 });
   return doc;
 }

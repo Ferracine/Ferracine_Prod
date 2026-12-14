@@ -187,7 +187,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   favicon, o ícone do PWA e o do APK. No `icon.png` a prancheta (sem o lápis) fica no centro; o lápis sobra para a
   direita. O ícone adaptativo usa a figura a 58% para caber no círculo seguro (tela de abertura do Android 12+).
 - Rodapé: "© Ferracine Prod" (dono do app/repositório), versão e "Procurar atualização".
-- `src/pdf.ts`: jsPDF 4 + `autoTable(doc, opts)` (jspdf-autotable 5). Segue `design/ex_pdf.jpeg` (A4 paisagem, preto
+- `src/pdf.ts`: jsPDF 4 + `autoTable(doc, opts)` (jspdf-autotable 5). Título com o logo, estilo das células e rodapé de cada folha vêm de `kit-campo/pdf-base`, com as medidas daqui. Segue `design/ex_pdf.jpeg` (A4 paisagem, preto
   e branco, 15 linhas, 13 colunas somando 281 mm); logo, ITEM vertical, quadradinhos SIM/NÃO de cliente presente,
   produção total e técnicos (3 por linha) são desenhados em `didDrawCell`. INFORMAÇÃO ADICIONAL sai a 6 pt e, quando passaria de 2 linhas, a 5,5 pt (3 linhas cabem na altura normal). Nenhuma célula corta texto; o rodapé
   usa `pageBreak: 'avoid'`. Logo e identificação só na 1ª folha (com dois cabeçalhos parecia
