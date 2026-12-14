@@ -383,6 +383,13 @@ test('UTM: espera uma leitura boa; sem permissão avisa; não salva no meio da b
   await salvar(page);
   await expect(aviso).toContainText('ainda está procurando');
   await expect(page.locator('#screen-os')).toBeVisible();
+  // O callback positivo esconde a UTM no meio da busca: ela para, com aviso. NÃO mostra a UTM pronta para buscar de novo.
+  await marcar(page, 'callback', 'Sim');
+  await expect(aviso).toContainText('GPS foi cancelada');
+  expect(await escutas()).toBe(0);
+  await marcar(page, 'callback', 'Não');
+  await expect(botao).toContainText('Pegar UTM');
+  await botao.click();
   await leitura(9);
   await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
   expect(await escutas()).toBe(0);

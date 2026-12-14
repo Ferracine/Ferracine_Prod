@@ -106,7 +106,11 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     for (const { q, el } of blocos) {
       const show = isVisible(q, answers);
       el.classList.toggle('hidden', !show);
-      if (!show && q.gps) buscaGps?.abort(); // o botão de parar sumiu junto: a busca não pode segurar o "Salvar"
+      if (!show && q.gps && buscaGps) {
+        // O botão de parar some junto: a busca não pode segurar o "Salvar" nem sumir calada.
+        buscaGps.abort();
+        showToast('A busca da UTM pelo GPS foi cancelada.', 'warning');
+      }
     }
     fechamento.el.classList.toggle('hidden', callbackPositivo(answers));
   };

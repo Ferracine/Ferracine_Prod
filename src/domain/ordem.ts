@@ -147,8 +147,10 @@ export function pendencias(ordens: readonly OrdemServico[]): { semNumero: number
 }
 
 export function answerRows(os: Pick<OrdemServico, 'serviceType' | 'answers'>): AnswerRow[] {
-  // Só as perguntas que aparecem com estas respostas ("X de Y respondidas" conta as visíveis).
-  return visibleQuestions(os.serviceType, os.answers).map((q) => {
+  // Só as perguntas que aparecem com estas respostas ("X de Y respondidas" conta as visíveis); o callback só conta
+  // respondido: em branco é o normal, não falta nada.
+  const linhas = visibleQuestions(os.serviceType, os.answers).filter((q) => !q.soSim || describeAnswer(os.answers[q.id]));
+  return linhas.map((q) => {
     const display = describeAnswer(os.answers[q.id]);
     return {
       question: q.text,

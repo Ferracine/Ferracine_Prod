@@ -154,9 +154,9 @@ describe('OS nova (tela da OS)', () => {
 
   it('"X de Y respondidas" conta só as perguntas que aparecem', () => {
     const semNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Não' } });
-    expect(ordem.answerRows(semNovo)).toHaveLength(17 - 2);
+    expect(ordem.answerRows(semNovo)).toHaveLength(16 - 2);
     const comNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Sim' } });
-    expect(ordem.answerRows(comNovo)).toHaveLength(17);
+    expect(ordem.answerRows(comNovo)).toHaveLength(16);
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
@@ -213,11 +213,11 @@ describe('OS nova (tela da OS)', () => {
   it('answerRows descreve cada pergunta para o app', () => {
     const os = finishedOS('7', 'OCORRENCIA', '503', { ditais: { kind: 'choice', choice: 'Sim' }, infoAdicional: { kind: 'text', value: 'Chuva' } });
     const rows = ordem.answerRows(os);
-    // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o medidor novo está escondido.
-    expect(rows).toHaveLength(15);
+    // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o callback em branco também não conta; o medidor novo está escondido.
+    expect(rows).toHaveLength(14);
     expect(rows[0]).toEqual({ question: 'Qual tipo de serviço?', display: 'Não informado', skipped: true, isDitais: false });
-    expect(rows[11]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
-    expect(rows[14]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
+    expect(rows[10]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
+    expect(rows[13]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
   });
 
 });
