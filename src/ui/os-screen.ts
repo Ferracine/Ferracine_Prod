@@ -9,7 +9,7 @@ import { androidBridge } from 'kit-campo/platform';
 import { confirmModal, showToast } from 'kit-campo/feedback';
 import { formularioFechamento } from './formulario';
 
-export interface OSScreenProps {
+interface OSScreenProps {
   /** `new`: OS nova (rascunho salvo a cada alteração); `edit`: lápis de uma OS concluída. */
   mode: 'new' | 'edit';
   initial: OSDraft;

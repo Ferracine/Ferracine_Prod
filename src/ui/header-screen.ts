@@ -4,7 +4,7 @@ import { HEADER_FIELDS, type Eletricista, type RascunhoCabecalho, type ShiftHead
 import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from 'kit-campo/dom';
 import { closeModal, openModal, showToast } from 'kit-campo/feedback';
 
-export interface HeaderScreenProps {
+interface HeaderScreenProps {
   /** Cabeçalho atual, quando a tela é aberta para corrigir o turno em andamento. */
   editing: ShiftHeader | null;
   /** Último cabeçalho usado: preenche o novo turno automaticamente (a data vem do sistema; o líder começa em branco). */

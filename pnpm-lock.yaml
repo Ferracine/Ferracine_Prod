@@ -15,8 +15,8 @@ importers:
         specifier: ^5.0.9
         version: 5.0.9(jspdf@4.2.1)
       kit-campo:
-        specifier: file:vendor/kit-campo-1.0.1.tgz
-        version: file:vendor/kit-campo-1.0.1.tgz(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))
+        specifier: file:vendor/kit-campo-1.0.2.tgz
+        version: file:vendor/kit-campo-1.0.2.tgz(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))
       lucide:
         specifier: ^1.76.0
         version: 1.76.0
@@ -1911,9 +1911,9 @@ packages:
   jspdf@4.2.1:
     resolution: {integrity: sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ==}
 
-  kit-campo@file:vendor/kit-campo-1.0.1.tgz:
-    resolution: {integrity: sha512-P5xh8rOdK+3NPge2Zhi72kptaI6o5Gw5OUcZJEd2k3Hcc+dzYGYm3/aJi/iT3euVjgo5Y8tGMWEzi5fe2GXkUQ==, tarball: file:vendor/kit-campo-1.0.1.tgz}
-    version: 1.0.1
+  kit-campo@file:vendor/kit-campo-1.0.2.tgz:
+    resolution: {integrity: sha512-LLoF1yFe1CESkVV5SRsQWgBzfmw9iASsx9GuEcV3cjaXiBkI4yaTXpc5o0twI3qpceNHT8LOCU+BCfoSTyJjrg==, tarball: file:vendor/kit-campo-1.0.2.tgz}
+    version: 1.0.2
     hasBin: true
     peerDependencies:
       '@playwright/test': ^1.65.1
@@ -4452,7 +4452,7 @@ snapshots:
       dompurify: 3.4.18
       html2canvas: 1.4.1
 
-  kit-campo@file:vendor/kit-campo-1.0.1.tgz(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))):
+  kit-campo@file:vendor/kit-campo-1.0.2.tgz(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))):
     dependencies:
       '@fontsource-variable/inter': 5.3.0
       '@fontsource/pt-sans': 5.3.0

@@ -2,7 +2,7 @@ export const SERVICE_TYPES = ['COMERCIAL', 'OCORRENCIA'] as const;
 
 export type ServiceType = (typeof SERVICE_TYPES)[number];
 
-export type QuestionType = 'text' | 'yesno';
+type QuestionType = 'text' | 'yesno';
 
 import type { InputKind } from 'kit-campo/dom';
 export type { InputKind };

@@ -1,7 +1,7 @@
 import { utm } from './domain/utm';
 import { androidBridge, type TelaConfiguracao } from 'kit-campo/platform';
 
-export interface Localizacao {
+interface Localizacao {
   utm: string;
   /** Raio de erro do GPS, em metros. */
   precisao: number;

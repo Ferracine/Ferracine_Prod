@@ -15,7 +15,7 @@ interface Base {
 }
 
 /** Opção de lista: o id é o guardado (estável); o texto é o copiado e, sem `rotulo`, também o mostrado. */
-export interface Opcao {
+interface Opcao {
   id: string;
   texto: string;
   rotulo?: string;

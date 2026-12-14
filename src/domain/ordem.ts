@@ -54,7 +54,7 @@ export interface RuleError {
   field: string;
 }
 
-export type EditResult = { ok: true; os: OrdemServico } | RuleError;
+type EditResult = { ok: true; os: OrdemServico } | RuleError;
 
 /**
  * Regras comuns à OS nova e à edição: tipo, código e DITAIS obrigatórios.

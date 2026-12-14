@@ -5,14 +5,14 @@ import { copiarTexto } from 'kit-campo/copiar';
 import { btn, gradeBotoes, h, icon, inputAttrs } from 'kit-campo/dom';
 import { confirmModal, showToast } from 'kit-campo/feedback';
 
-export interface FormularioProps {
+interface FormularioProps {
   /** A OS como está na tela. */
   os: () => OSDraft;
   /** Guarda o preenchido (`OSDraft.formulario`). */
   gravar: (formulario: Record<string, string>) => void;
 }
 
-export interface Formulario {
+interface Formulario {
   el: HTMLElement;
   /** Monta os campos do tipo da OS (ao abrir, trocar de tipo e limpar). */
   desenhar: () => void;

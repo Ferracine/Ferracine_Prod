@@ -6,7 +6,7 @@ import { answerRows, faltaObrigatoria } from '../domain/ordem';
 import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from 'kit-campo/dom';
 import { plural } from 'kit-campo/texto';
 
-export interface DashboardProps {
+interface DashboardProps {
   header: ShiftHeader;
   ordens: readonly OrdemServico[];
   /** "Novo serviço": abre a tela da OS em branco; Comercial ou Ocorrência é escolhido lá dentro. */

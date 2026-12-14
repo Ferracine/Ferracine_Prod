@@ -25,7 +25,7 @@
   "dependencies": {
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
-    "kit-campo": "file:vendor/kit-campo-1.0.1.tgz",
+    "kit-campo": "file:vendor/kit-campo-1.0.2.tgz",
     "lucide": "^1.76.0",
     "workbox-window": "^7.4.1"
   },
