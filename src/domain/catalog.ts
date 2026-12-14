@@ -22,8 +22,8 @@ function escolha(answers: Record<string, Answer>, id: string): Choice | undefine
 /** "Foi instalado novo medidor?" = SIM (troca de medidor). */
 export const trocou = (a: Record<string, Answer>) => escolha(a, 'novoMedidor') === 'Sim';
 
-/** "CALL BACK POSITIVO" = SIM: a OS fica só com o tipo e as informações adicionais, sem formulário de fechamento. */
-export const callbackPositivo = (a: Record<string, Answer>) => escolha(a, 'callback') === 'Sim';
+/** "CALL BACK POSITIVO" = SIM (só em ocorrência): a OS fica só com o tipo e as informações adicionais, sem formulário de fechamento. */
+export const callbackPositivo = (type: ServiceType, a: Record<string, Answer>) => type === 'OCORRENCIA' && escolha(a, 'callback') === 'Sim';
 
 const MEDIDOR_INST_NUM: Question = { id: 'medidorInstNum', text: 'Digite o número do medidor instalado', type: 'text', placeholder: 'Nº do medidor...', espelho: 'medidorInstalado' };
 const LEITURA_INST: Question = { id: 'leituraInst', text: 'Qual a leitura do medidor instalado?', type: 'text', placeholder: 'Leitura atual...', input: 'decimal', espelho: 'leituraInstalado' };
@@ -49,8 +49,8 @@ export const TIPO_SERVICO = 'tipo';
 
 const COMERCIAL: readonly Question[] = [
   { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', semInfo: true, noCallback: true },
-  // Pedido do dono, 14/12/2026: SIM esconde tudo o que vem abaixo, menos as informações adicionais (`isVisible`).
-  { id: 'callback', text: 'CALL BACK POSITIVO', type: 'yesno', soSim: true, noCallback: true },
+  // Pedido do dono, 14/12/2026: SIM esconde tudo o que vem abaixo, menos as informações adicionais (`isVisible`). Comercial não tem callback.
+  { id: 'callback', text: 'CALL BACK POSITIVO', type: 'yesno', soEm: 'OCORRENCIA', soSim: true, noCallback: true },
   { id: 'utm', text: 'UTM', type: 'text', placeholder: 'Ex: 20L 400962 9031435', short: 'UTM', gps: true },
   KM_INI,
   HORA_INI,
@@ -71,7 +71,7 @@ const COMERCIAL: readonly Question[] = [
   INFO_ADICIONAL,
 ];
 
-/** Ocorrência: as mesmas perguntas da comercial, na mesma ordem (pedido do dono). */
+/** Ocorrência: as mesmas perguntas da comercial, na mesma ordem (pedido do dono), mais o callback (`soEm`). */
 const OCORRENCIA: readonly Question[] = COMERCIAL;
 
 const QUESTIONS: Record<ServiceType, readonly Question[]> = { COMERCIAL, OCORRENCIA };
@@ -80,13 +80,14 @@ export function questionsFor(type: ServiceType): readonly Question[] {
   return QUESTIONS[type];
 }
 
-/** A pergunta aparece com estas respostas: passa no `showIf`, se houver, e o callback positivo não a esconde. */
-export function isVisible(q: Question, answers: Record<string, Answer>): boolean {
-  if (callbackPositivo(answers) && !q.noCallback) return false;
+/** A pergunta aparece com estas respostas: é do tipo da OS, o callback positivo não a esconde e passa no `showIf`. */
+export function isVisible(q: Question, type: ServiceType, answers: Record<string, Answer>): boolean {
+  if (q.soEm && q.soEm !== type) return false;
+  if (callbackPositivo(type, answers) && !q.noCallback) return false;
   return !q.showIf || q.showIf(answers);
 }
 
 /** Perguntas que valem com estas respostas (as escondidas ficam de fora). */
 export function visibleQuestions(type: ServiceType, answers: Record<string, Answer>): readonly Question[] {
-  return questionsFor(type).filter((q) => isVisible(q, answers));
+  return questionsFor(type).filter((q) => isVisible(q, type, answers));
 }

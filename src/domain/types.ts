@@ -41,6 +41,8 @@ export interface Question {
   soSim?: boolean;
   /** Continua na tela com CALL BACK POSITIVO = SIM (as outras somem). */
   noCallback?: boolean;
+  /** Só existe neste tipo de OS (CALL BACK POSITIVO: ocorrência); no outro, vale como escondida. */
+  soEm?: ServiceType;
 }
 
 export type Choice = 'Sim' | 'Não';

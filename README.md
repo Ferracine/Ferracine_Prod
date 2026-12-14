@@ -32,8 +32,8 @@ houver, só serve para o app se atualizar.
      informações adicionais. No Espelho
      de Campo: sem troca, o medidor da UC vai para MEDIDOR INSTALADO; na troca, o novo vai para MEDIDOR INSTALADO e
      o da UC para MEDIDOR RETIRADO.
-   - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem.
-   - **CALL BACK POSITIVO** (opcional, logo abaixo do tipo de serviço): SIM esconde todo o resto, inclusive a DITAIS e o
+   - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem, mais o CALL BACK POSITIVO.
+   - **CALL BACK POSITIVO** (só em ocorrência, opcional, logo abaixo do tipo de serviço): SIM esconde todo o resto, inclusive a DITAIS e o
      formulário de fechamento, e deixa só as informações adicionais; a frase vai para INFORMAÇÃO ADICIONAL no PDF. O que
      já tinha sido preenchido nos campos escondidos não é salvo. NÃO mantém tudo como está e não vai para o PDF.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).

@@ -101,7 +101,7 @@ export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico 
   const answers: Record<string, Answer> = {};
   for (const q of questionsFor(draft.serviceType)) {
     // Escondida (ex.: número do medidor novo com "Foi instalado novo medidor?" = NÃO): o que foi digitado antes não vale.
-    answers[q.id] = isVisible(q, draft.answers) ? normalizeAnswer(q, draft.answers[q.id]) : { kind: 'skipped' };
+    answers[q.id] = isVisible(q, draft.serviceType, draft.answers) ? normalizeAnswer(q, draft.answers[q.id]) : { kind: 'skipped' };
   }
   return {
     id,
@@ -110,7 +110,7 @@ export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico 
     serviceCode: draft.serviceCode,
     answers,
     // Callback positivo: o formulário some da tela, e o que foi preenchido nele antes também não vale.
-    formulario: callbackPositivo(draft.answers) ? {} : formularioDoTipo(draft.serviceType, draft.formulario),
+    formulario: callbackPositivo(draft.serviceType, draft.answers) ? {} : formularioDoTipo(draft.serviceType, draft.formulario),
     registradaEm: now.toISOString(),
   };
 }

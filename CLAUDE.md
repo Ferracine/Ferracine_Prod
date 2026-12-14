@@ -64,7 +64,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` =
     não vai para o PDF (o tipo de serviço e "Foi instalado novo medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
-  - `callback` (CALL BACK POSITIVO, não obrigatória; pedido do dono, 14/12/2026): SIM esconde toda pergunta sem `noCallback` (só
+  - `callback` (CALL BACK POSITIVO, não obrigatória; só em ocorrência, `soEm`; pedido do dono, 14/12/2026): SIM esconde toda pergunta sem `noCallback` (só
     ficam tipo, callback e informações adicionais) e o formulário de fechamento; `finalize` descarta o escondido. No PDF
     vai só a frase, e só com SIM (`soSim`).
   - `servicos.ts`: banco de códigos por tipo: comerciais da lista "TME SIATE" (vale sobre o POP 006) e ocorrências do
@@ -107,7 +107,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   (senão regravaria a cada abertura; há teste). Campo novo no cabeçalho: acrescente em `HEADER_FIELDS` (types.ts).
   Campo novo que só acrescenta fica na v3 (o esquema completa com vazio o que falta): subir a versão faria um APK
   antigo descartar tudo. Mudança incompatível depois de ir para produção: suba a versão e escreva a migração.
-- Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo).
+- Ocorrência = as mesmas perguntas da comercial (`OCORRENCIA = COMERCIAL` no catálogo); o `callback` (`soEm`) fica escondido na comercial.
 - `src/app.ts`: controlador. Tela derivada do estado (`editingHeader`/sem header → cabeçalho; `editing` → edição;
   `draft` → OS nova; senão painel). OS nova e edição usam a mesma `osScreen` (`src/ui/os-screen.ts`); a OS nova
   grava o rascunho a cada alteração (`onChange`, sem redesenhar). O painel tem um botão

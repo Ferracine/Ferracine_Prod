@@ -103,8 +103,10 @@ export function osScreen(p: OSScreenProps): HTMLElement {
   let blocos: { q: Question; el: HTMLElement }[] = [];
   /** Mostra só as perguntas que valem com estas respostas; o formulário de fechamento some com o callback positivo. */
   const mostrarVisiveis = () => {
+    const tipo = state.serviceType;
+    if (!tipo) return;
     for (const { q, el } of blocos) {
-      const show = isVisible(q, answers);
+      const show = isVisible(q, tipo, answers);
       el.classList.toggle('hidden', !show);
       if (!show && q.gps && buscaGps) {
         // O botão de parar some junto: a busca não pode segurar o "Salvar" nem sumir calada.
@@ -112,7 +114,7 @@ export function osScreen(p: OSScreenProps): HTMLElement {
         showToast('A busca da UTM pelo GPS foi cancelada.', 'warning');
       }
     }
-    fechamento.el.classList.toggle('hidden', callbackPositivo(answers));
+    fechamento.el.classList.toggle('hidden', callbackPositivo(tipo, answers));
   };
   /** Depois de um SIM/NÃO em `tocado`: se a dependente logo abaixo (`showIf`) apareceu, abre o teclado nela. */
   const refresh = (tocado: HTMLElement) => {
@@ -272,10 +274,11 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     fechamento.desenhar();
     // Trocar entre tipos com as mesmas perguntas não redesenha nada (mantém o que está na tela).
     const lista = questionsFor(tipo);
-    if (lista === mostradas) return;
-    mostradas = lista;
-    blocos = lista.map((q) => ({ q, el: questionBlock(q) }));
-    perguntas.replaceChildren(...blocos.map((b) => b.el));
+    if (lista !== mostradas) {
+      mostradas = lista;
+      blocos = lista.map((q) => ({ q, el: questionBlock(q) }));
+      perguntas.replaceChildren(...blocos.map((b) => b.el));
+    }
     mostrarVisiveis();
   };
   const escolherTipo = (t: ServiceType) => {

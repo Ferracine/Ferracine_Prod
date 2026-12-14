@@ -206,6 +206,11 @@ describe('OS nova (tela da OS)', () => {
     expect(r.os.formulario).toEqual({});
     expect(ordem.faltaObrigatoria(r.os)).toBe(false);
     expect(ordem.answerRows(r.os).map((x) => x.display)).toEqual(['FALTA', 'Sim', 'LIGOU']);
+    // Comercial não tem callback: o SIM que sobrou da troca de tipo não esconde nada nem é guardado.
+    const trocada = ordem.createOS({ ...d, serviceType: 'COMERCIAL', serviceCode: '709', answers: { ...answers, ...DITAIS_NAO, callback: { kind: 'choice', choice: 'Sim' } } }, 'x', agora);
+    if (!trocada.ok) throw new Error(trocada.error);
+    expect(trocada.os.answers).toMatchObject({ callback: { kind: 'skipped' }, kmIni: { kind: 'text', value: '10' } });
+    expect(ordem.createOS({ ...d, serviceType: 'COMERCIAL', serviceCode: '709', answers: { callback: { kind: 'choice', choice: 'Sim' } } }, 'x', agora)).toMatchObject({ ok: false, field: 'ditais' });
     // NÃO: tudo continua valendo, inclusive a DITAIS obrigatória.
     expect(com('Não')).toMatchObject({ ok: false, field: 'ditais' });
   });

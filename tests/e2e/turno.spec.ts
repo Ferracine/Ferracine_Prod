@@ -88,7 +88,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await novaOS(page, 'comercial', '709');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('709');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
   await page.locator('#q-tipo').fill('LIGAÇÃO NOVA');
   await marcar(page, 'clientePresente', 'Sim');
   await salvar(page);
@@ -168,7 +168,7 @@ test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro
   await expect(page.locator('#os-code-hint')).toContainText('166 serviços comerciais');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
   await expect(page.locator('#q-tipo')).toHaveValue('');
   await expect(page.getByLabel('Número da OS comercial')).toBeVisible();
   // Sem código não salva: avisa e leva ao campo.
@@ -240,6 +240,13 @@ test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem 
   await marcar(page, 'callback', 'Sim');
   expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
   await expect(page.locator('#formulario-os')).toBeHidden();
+  // Comercial não tem callback: trocar o tipo mostra todo o resto, mesmo com o SIM marcado; voltar esconde de novo.
+  await page.locator('[data-tipo="COMERCIAL"]').click();
+  expect(await visiveis()).toHaveLength(14);
+  expect(await visiveis()).not.toContain('callback');
+  await expect(page.locator('#formulario-os')).toBeVisible();
+  await page.locator('[data-tipo="OCORRENCIA"]').click();
+  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
   // NÃO (e desmarcar) devolve tudo como estava, sem abrir o teclado em campo nenhum.
   await marcar(page, 'callback', 'Não');
   expect(await visiveis()).toHaveLength(15);
@@ -372,7 +379,7 @@ test('UTM: espera uma leitura boa; sem permissão avisa; não salva no meio da b
   const botao = page.locator('#btn-gps-utm');
   const aviso = page.getByRole('status').last();
   await iniciarTurno(page);
-  await novaOS(page, 'comercial', '709', '1');
+  await novaOS(page, 'ocorrencia', '508', '1');
 
   // A primeira leitura (antena) não serve; a boa, sim.
   await botao.click();
