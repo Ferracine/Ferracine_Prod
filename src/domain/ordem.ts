@@ -1,4 +1,4 @@
-import { isVisible, questionsFor, TIPO_SERVICO, visibleQuestions } from './catalog';
+import { callbackPositivo, isVisible, questionsFor, TIPO_SERVICO, visibleQuestions } from './catalog';
 import { umaLinha } from './format';
 import { formularioDoTipo } from './formulario';
 import { descricaoServico, limparCodigo } from './servicos';
@@ -109,7 +109,8 @@ export function finalize(draft: OSComTipo, id: string, now: Date): OrdemServico 
     serviceType: draft.serviceType,
     serviceCode: draft.serviceCode,
     answers,
-    formulario: formularioDoTipo(draft.serviceType, draft.formulario),
+    // Callback positivo: o formulário some da tela, e o que foi preenchido nele antes também não vale.
+    formulario: callbackPositivo(draft.answers) ? {} : formularioDoTipo(draft.serviceType, draft.formulario),
     registradaEm: now.toISOString(),
   };
 }

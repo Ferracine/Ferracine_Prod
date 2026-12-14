@@ -33,7 +33,7 @@ export type CampoFormulario =
   /** Caixas de marcar: várias, guardadas na ordem das opções ("A, B, N"). */
   | (Base & { tipo: 'multi'; opcoes: readonly string[] });
 
-const ELOS: readonly Opcao[] = ['1H', '2H', '3H', '5H', '6K', '8K', '10K', '12K', '15K', '20K', '25K', '30K', '40K', '50K', '65K', '80K', '100K', 'N/A'].map((id) => ({ id, texto: id }));
+const ELOS = ['1H', '2H', '3H', '5H', '6K', '8K', '10K', '12K', '15K', '20K', '25K', '30K', '40K', '50K', '65K', '80K', '100K'];
 const FASES_CLIENTE = ['A', 'B', 'C'] as const;
 const FASES = [...FASES_CLIENTE, 'N'] as const;
 
@@ -62,7 +62,8 @@ function equipamentos(os: OSDraft): Opcao[] {
 const medida = (id: string, rotulo: string): CampoFormulario => ({ tipo: 'texto', id, rotulo, input: 'decimal' });
 /** Resposta de texto da OS. */
 const resposta = (id: string) => (os: OSDraft) => textoDe(os.answers, id);
-const elo = (id: string, rotulo: string): CampoFormulario => ({ tipo: 'opcoes', id, rotulo, opcoes: ELOS });
+/** Lista de elos; `extras` entram logo acima de N/A. */
+const elo = (id: string, rotulo: string, ...extras: string[]): CampoFormulario => ({ tipo: 'opcoes', id, rotulo, opcoes: [...ELOS, ...extras, 'N/A'].map((op) => ({ id: op, texto: op })) });
 
 const FORMULARIOS: Record<ServiceType, readonly CampoFormulario[]> = {
   COMERCIAL: [
@@ -86,7 +87,8 @@ const FORMULARIOS: Record<ServiceType, readonly CampoFormulario[]> = {
     { tipo: 'opcoes', id: 'equipamento', rotulo: 'EQUIPAMENTO', opcoes: equipamentos, padrao: (os) => equipamentos(os).at(-1)?.id ?? '' },
     { tipo: 'auto', id: 'utmOS', rotulo: 'UTM', valor: resposta('utm') },
     { tipo: 'texto', id: 'causa', rotulo: 'CAUSA' },
-    elo('eloRetirado', 'ELO RETIRADO'),
+    // Elo de terceiro: o cliente contratou um terceiro para fechar a subestação dele (pedido do dono, 14/12/2026).
+    elo('eloRetirado', 'ELO RETIRADO', 'ELO DE TERCEIRO'),
     elo('eloInstalado', 'ELO INSTALADO'),
     { tipo: 'multi', id: 'fase', rotulo: 'FASE', opcoes: FASES },
     { tipo: 'texto', id: 'horario', rotulo: 'HORARIO DE FECHAMENTO', input: 'time', padrao: resposta('horaFin') },

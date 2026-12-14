@@ -33,10 +33,14 @@ houver, só serve para o app se atualizar.
      de Campo: sem troca, o medidor da UC vai para MEDIDOR INSTALADO; na troca, o novo vai para MEDIDOR INSTALADO e
      o da UC para MEDIDOR RETIRADO.
    - **Ocorrência** (ex.: 508 / 509 / 503 / 531 / 533): as mesmas perguntas da comercial, na mesma ordem.
+   - **CALL BACK POSITIVO** (opcional, logo abaixo do tipo de serviço): SIM esconde todo o resto, inclusive a DITAIS e o
+     formulário de fechamento, e deixa só as informações adicionais; a frase vai para INFORMAÇÃO ADICIONAL no PDF. O que
+     já tinha sido preenchido nos campos escondidos não é salvo. NÃO mantém tudo como está e não vai para o PDF.
    - Todos os campos de texto ficam em maiúsculas (o teclado abre com caps e o texto é convertido).
    - Abaixo das informações adicionais fica o **formulário de fechamento**, com **Copiar** e **Limpar** (não vai para o
      PDF). Comercial: número, correntes, tensões e fases do cliente. Ocorrência: OC, equipamento (dispositivo manobrado
-     e/ou medidor da OS), UTM, causa, elos, fase, horário e OBS. Número, equipamento, UTM, horário (o final da OS) e OBS vêm sozinhos da OS.
+     e/ou medidor da OS), UTM, causa, elos, fase, horário e OBS. ELO RETIRADO tem também **ELO DE TERCEIRO**,
+     para quando o cliente contratou um terceiro para fechar a subestação dele. Número, equipamento, UTM, horário (o final da OS) e OBS vêm sozinhos da OS.
 3. **Tela da OS**: tipo (Comercial ou Ocorrência), número (opcional: vazio vira "S/N"), código (obrigatório) e todas as perguntas numa página só, a
    mesma do lápis. Responda o que souber e toque em **Salvar OS**. A última pergunta, **Informações adicionais**, é uma caixa aberta
    para relatar o que for necessário; vai direto para a coluna INFORMAÇÃO ADICIONAL. O que é
@@ -67,7 +71,7 @@ foi preenchido. Ao encerrar o turno, a folha inteira é salva na hora; o PDF é 
 Segue a folha de papel [design/ex_pdf.jpeg](design/ex_pdf.jpeg), em A4 paisagem e preto e branco: logo do Grupo
 Energisa, identificação da equipe e tabela de 15 linhas com **ITEM, OS/OCORRÊNCIA, CÓDIGO (do serviço),
 KM INICIAL, HORÁRIO INICIAL, HORÁRIO FINAL, KM FINAL, MEDIDOR INSTALADO, LEITURA, MEDIDOR RETIRADO, LEITURA,
-CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz UTM, lançou ramal,
+CLIENTE PRESENTE (quadradinhos SIM/NÃO) e INFORMAÇÃO ADICIONAL**. INFORMAÇÃO ADICIONAL traz CALL BACK POSITIVO (se SIM), UTM, lançou ramal,
 dispositivo manobrado, DITAIS e informações adicionais. O tipo de serviço não vai para o PDF (a coluna CÓDIGO já diz).
 No rodapé, produção total e os técnicos cadastrados com o líder marcado. Logo e identificação ficam só na primeira folha. Com
 mais de 15 OSs, cada 15 a mais abrem uma folha que continua a tabela (títulos das colunas repetidos, ITEM seguindo); a

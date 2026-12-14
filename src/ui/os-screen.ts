@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, LocateFixed, Save } from 'lucide';
-import { SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/catalog';
+import { callbackPositivo, SERVICE_LABEL, isVisible, questionsFor, TIPO_SERVICO } from '../domain/catalog';
 import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
 import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
 import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
@@ -99,21 +99,23 @@ export function osScreen(p: OSScreenProps): HTMLElement {
       ...extra,
     );
 
-  /** Blocos que dependem de outra resposta (`showIf`), para mostrar/esconder na hora. */
-  const dependents: { q: Question; el: HTMLElement }[] = [];
-  /**
-   * Depois de um SIM/NÃO em `tocado`: mostra só as dependentes que valem e abre o teclado no primeiro campo que
-   * apareceu abaixo dele (um que aparece acima, como o medidor da UC, não puxa a tela para cima).
-   */
-  const refresh = (tocado: HTMLElement) => {
-    let toFocus: HTMLElement | undefined;
-    for (const { q, el } of dependents) {
+  /** Blocos das perguntas na tela, para mostrar/esconder na hora conforme as respostas. */
+  let blocos: { q: Question; el: HTMLElement }[] = [];
+  /** Mostra só as perguntas que valem com estas respostas; o formulário de fechamento some com o callback positivo. */
+  const mostrarVisiveis = () => {
+    for (const { q, el } of blocos) {
       const show = isVisible(q, answers);
-      const abaixo = !!(tocado.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
-      if (show && abaixo && el.classList.contains('hidden')) toFocus ??= el;
       el.classList.toggle('hidden', !show);
+      if (!show && q.gps) buscaGps?.abort(); // o botão de parar sumiu junto: a busca não pode segurar o "Salvar"
     }
-    toFocus?.querySelector<HTMLInputElement>('input')?.focus();
+    fechamento.el.classList.toggle('hidden', callbackPositivo(answers));
+  };
+  /** Depois de um SIM/NÃO em `tocado`: se a dependente logo abaixo (`showIf`) apareceu, abre o teclado nela. */
+  const refresh = (tocado: HTMLElement) => {
+    const abaixo = blocos.find(({ q, el }) => q.showIf && el === tocado.nextElementSibling)?.el;
+    const escondida = abaixo?.classList.contains('hidden');
+    mostrarVisiveis();
+    if (escondida && !abaixo?.classList.contains('hidden')) abaixo?.querySelector('input')?.focus();
   };
 
   /** Preenche uma pergunta de texto por código (banco de códigos, GPS): resposta e campo na tela. */
@@ -162,11 +164,10 @@ export function osScreen(p: OSScreenProps): HTMLElement {
   const questionBlock = (q: Question): HTMLElement => {
     // Dependente de outra resposta: recuada, como um submenu da pergunta de cima.
     const block = h('div', {
-      class: `card p-4 space-y-3${q.showIf ? ' ml-6' : ''}${isVisible(q, answers) ? '' : ' hidden'}`,
+      class: `card p-4 space-y-3${q.showIf ? ' ml-6' : ''}`,
       'data-question': q.id,
       'data-field': q.id,
     });
-    if (q.showIf) dependents.push({ q, el: block });
     const draw = () => {
       const ans = answers[q.id];
       const title = h(
@@ -269,8 +270,9 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     const lista = questionsFor(tipo);
     if (lista === mostradas) return;
     mostradas = lista;
-    dependents.length = 0;
-    perguntas.replaceChildren(...lista.map(questionBlock));
+    blocos = lista.map((q) => ({ q, el: questionBlock(q) }));
+    perguntas.replaceChildren(...blocos.map((b) => b.el));
+    mostrarVisiveis();
   };
   const escolherTipo = (t: ServiceType) => {
     if (state.serviceType === t) return;

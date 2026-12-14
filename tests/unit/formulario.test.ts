@@ -34,8 +34,9 @@ describe('formulário de fechamento', () => {
   });
 
   it('elos: a lista do dono, na ordem', () => {
-    for (const id of ['eloRetirado', 'eloInstalado']) {
-      expect(opcoesDe(campo<'opcoes'>('OCORRENCIA', id), os('OCORRENCIA')).map((o) => o.texto).join(', ')).toBe('1H, 2H, 3H, 5H, 6K, 8K, 10K, 12K, 15K, 20K, 25K, 30K, 40K, 50K, 65K, 80K, 100K, N/A');
+    // Elo de terceiro (o cliente contratou quem fecha a subestação): só em ELO RETIRADO, logo acima de N/A.
+    for (const [id, extra] of [['eloRetirado', 'ELO DE TERCEIRO, '], ['eloInstalado', '']] as const) {
+      expect(opcoesDe(campo<'opcoes'>('OCORRENCIA', id), os('OCORRENCIA')).map((o) => o.texto).join(', ')).toBe(`1H, 2H, 3H, 5H, 6K, 8K, 10K, 12K, 15K, 20K, 25K, 30K, 40K, 50K, 65K, 80K, 100K, ${extra}N/A`);
       expect(valorCampo(campo('OCORRENCIA', id), os('OCORRENCIA'))).toBe(''); // sem escolha, em branco
     }
   });

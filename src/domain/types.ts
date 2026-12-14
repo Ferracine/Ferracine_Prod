@@ -37,6 +37,10 @@ export interface Question {
   semInfo?: boolean;
   /** Vai para INFORMAÇÃO ADICIONAL sem "Rótulo: " na frente (ex.: a caixa "Informações adicionais": a coluna já diz). */
   semRotulo?: boolean;
+  /** No PDF, SIM leva só o texto da pergunta para INFORMAÇÃO ADICIONAL (CALL BACK POSITIVO); NÃO não leva nada. */
+  soSim?: boolean;
+  /** Continua na tela com CALL BACK POSITIVO = SIM (as outras somem). */
+  noCallback?: boolean;
 }
 
 export type Choice = 'Sim' | 'Não';

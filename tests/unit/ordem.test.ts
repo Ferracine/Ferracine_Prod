@@ -13,6 +13,7 @@ describe('catálogo', () => {
   it('comercial segue a ordem definida pelo dono do app', () => {
     expect(questionsFor('COMERCIAL').map((q) => q.text)).toEqual([
       'Qual tipo de serviço?',
+      'CALL BACK POSITIVO',
       'UTM',
       'Deseja informar o KM inicial?',
       'Deseja informar a hora inicial?',
@@ -55,7 +56,7 @@ describe('OS nova (tela da OS)', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.os).toMatchObject({ id: 'id-1', osNumber: '555', serviceType: 'COMERCIAL', serviceCode: '709', registradaEm: '2026-11-20T10:00:00.000Z' });
-    expect(Object.keys(r.os.answers)).toHaveLength(16);
+    expect(Object.keys(r.os.answers)).toHaveLength(17);
     expect(r.os.answers.tipo).toEqual({ kind: 'text', value: 'Ligação nova' });
     expect(r.os.answers.kmIni).toEqual({ kind: 'skipped' });
     const sn = ordem.createOS({ ...d, serviceCode: '709', answers: DITAIS_NAO }, 'id-2', agora);
@@ -153,9 +154,9 @@ describe('OS nova (tela da OS)', () => {
 
   it('"X de Y respondidas" conta só as perguntas que aparecem', () => {
     const semNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Não' } });
-    expect(ordem.answerRows(semNovo)).toHaveLength(16 - 2);
+    expect(ordem.answerRows(semNovo)).toHaveLength(17 - 2);
     const comNovo = finishedOS('1', 'COMERCIAL', '709', { novoMedidor: { kind: 'choice', choice: 'Sim' } });
-    expect(ordem.answerRows(comNovo)).toHaveLength(16);
+    expect(ordem.answerRows(comNovo)).toHaveLength(17);
   });
 
   it('finalize transforma respostas incompletas em "pulada"', () => {
@@ -189,14 +190,34 @@ describe('OS nova (tela da OS)', () => {
     expect(ordem.isUnchanged({ ...comercial, answers: { novoMedidorNum: { kind: 'text', value: 'N1' } } })).toBe(true);
   });
 
+  it('CALL BACK POSITIVO = SIM: salva sem DITAIS e só guarda o tipo, o callback e as informações adicionais', () => {
+    const d = rascunho('OCORRENCIA');
+    const answers: Record<string, Answer> = {
+      tipo: { kind: 'text', value: 'FALTA' },
+      kmIni: { kind: 'text', value: '10' },
+      novoMedidor: { kind: 'choice', choice: 'Sim' },
+      novoMedidorNum: { kind: 'text', value: 'N1' },
+      infoAdicional: { kind: 'text', value: 'LIGOU' },
+    };
+    const com = (choice: 'Sim' | 'Não') => ordem.createOS({ ...d, serviceCode: '508', formulario: { causa: 'GALHO' }, answers: { ...answers, callback: { kind: 'choice', choice } } }, 'x', agora);
+    const r = com('Sim');
+    if (!r.ok) throw new Error(r.error);
+    expect(Object.keys(r.os.answers).filter((id) => r.os.answers[id]?.kind !== 'skipped')).toEqual(['tipo', 'callback', 'infoAdicional']);
+    expect(r.os.formulario).toEqual({});
+    expect(ordem.faltaObrigatoria(r.os)).toBe(false);
+    expect(ordem.answerRows(r.os).map((x) => x.display)).toEqual(['FALTA', 'Sim', 'LIGOU']);
+    // NÃO: tudo continua valendo, inclusive a DITAIS obrigatória.
+    expect(com('Não')).toMatchObject({ ok: false, field: 'ditais' });
+  });
+
   it('answerRows descreve cada pergunta para o app', () => {
     const os = finishedOS('7', 'OCORRENCIA', '503', { ditais: { kind: 'choice', choice: 'Sim' }, infoAdicional: { kind: 'text', value: 'Chuva' } });
     const rows = ordem.answerRows(os);
     // O número da OS fica no topo da tela (S/N não conta como "não respondida"); o medidor novo está escondido.
-    expect(rows).toHaveLength(14);
+    expect(rows).toHaveLength(15);
     expect(rows[0]).toEqual({ question: 'Qual tipo de serviço?', display: 'Não informado', skipped: true, isDitais: false });
-    expect(rows[10]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
-    expect(rows[13]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
+    expect(rows[11]).toMatchObject({ display: 'Sim', isDitais: true, skipped: false });
+    expect(rows[14]).toMatchObject({ question: 'Informações adicionais', display: 'Chuva' });
   });
 
 });

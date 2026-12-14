@@ -88,7 +88,7 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
   await novaOS(page, 'comercial', '709');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('709');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
   await page.locator('#q-tipo').fill('LIGAÇÃO NOVA');
   await marcar(page, 'clientePresente', 'Sim');
   await salvar(page);
@@ -106,8 +106,8 @@ test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento 
 
   // Ocorrência: as mesmas perguntas da comercial, na mesma ordem (o medidor novo escondido); a DITAIS é obrigatória.
   await novaOS(page, 'ocorrencia', '508', '456', null);
-  await expect(page.locator('#screen-os [data-question]')).toHaveCount(16);
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
+  await expect(page.locator('#screen-os [data-question]')).toHaveCount(17);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
   await expect(page.locator('#screen-os [data-question]').first()).toHaveAttribute('data-question', 'tipo');
   await salvar(page);
   await expect(page.getByRole('status').last()).toContainText('resposta obrigatória');
@@ -168,7 +168,7 @@ test('Novo serviço: um botão só; Comercial ou Ocorrência é escolhido dentro
   await expect(page.locator('#os-code-hint')).toContainText('166 serviços comerciais');
   await expect(page.locator('#os-number')).toHaveValue('');
   await expect(page.locator('#os-code')).toHaveValue('');
-  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(14);
+  await expect(page.locator('#screen-os [data-question]:visible')).toHaveCount(15);
   await expect(page.locator('#q-tipo')).toHaveValue('');
   await expect(page.getByLabel('Número da OS comercial')).toBeVisible();
   // Sem código não salva: avisa e leva ao campo.
@@ -232,6 +232,35 @@ test('o código do serviço preenche "Qual tipo de serviço?" pelo banco do tipo
   await expect(page.getByRole('dialog')).toContainText('TROCA DE MEDIDOR');
 });
 
+test('CALL BACK POSITIVO: SIM deixa só as informações adicionais e salva sem DITAIS; NÃO mantém tudo, com o que foi digitado', async ({ page }) => {
+  await iniciarTurno(page);
+  await novaOS(page, 'ocorrencia', '508', '77', null);
+  const visiveis = () => page.locator('#screen-os [data-question]:visible').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.question));
+  await page.locator('#q-kmIni').fill('45210');
+  await marcar(page, 'callback', 'Sim');
+  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
+  await expect(page.locator('#formulario-os')).toBeHidden();
+  // NÃO (e desmarcar) devolve tudo como estava, sem abrir o teclado em campo nenhum.
+  await marcar(page, 'callback', 'Não');
+  expect(await visiveis()).toHaveLength(15);
+  await expect(page.locator('#q-kmIni')).toHaveValue('45210');
+  await expect(page.locator('#formulario-os')).toBeVisible();
+  await expect(page.locator('#screen-os input:focus')).toHaveCount(0);
+  await salvar(page);
+  await expect(page.getByRole('status').last()).toContainText('DITAIS');
+  await marcar(page, 'callback', 'Sim');
+  await page.locator('#q-infoAdicional').fill('cliente confirmou');
+  // O app fechou no meio: reabre igual.
+  await page.reload();
+  expect(await visiveis()).toEqual(['tipo', 'callback', 'infoAdicional']);
+  await expect(page.locator('#formulario-os')).toBeHidden();
+  await salvar(page);
+  await expect(page.getByTestId('os-item')).toHaveCount(1);
+  await expect(page.getByTestId('os-item')).not.toContainText('falta DITAIS');
+  await page.getByRole('button', { name: 'Ver respostas OS 77' }).click();
+  for (const x of ['CALL BACK POSITIVO', 'CLIENTE CONFIRMOU']) await expect(page.getByRole('dialog')).toContainText(x);
+});
+
 test('formulário de fechamento da ocorrência: abaixo das informações adicionais, com o que vem da OS, Copiar e Limpar', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   /** Copia e espera a área de transferência ter exatamente `texto` (zerada antes: não vale a cópia anterior). */
@@ -266,7 +295,7 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await expect(page.locator('#f-equipamento option:checked')).toHaveText('CHAVE 23');
   // Preenchido à mão.
   await page.locator('#f-causa').fill('galho na rede');
-  await page.locator('#f-eloRetirado').selectOption('10K');
+  await page.locator('#f-eloRetirado').selectOption('ELO DE TERCEIRO');
   await page.locator('#f-eloInstalado').selectOption('N/A');
   await page.locator('[data-campo="fase"]').getByLabel('C', { exact: true }).check();
   await page.locator('[data-campo="fase"]').getByLabel('A', { exact: true }).check();
@@ -281,7 +310,7 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await page.locator('#f-causa').focus();
   await expect(page.locator('#f-horario')).toHaveValue('14:10');
   await page.locator('#f-horario').fill('14:30');
-  const texto = 'OC: 457\nEQUIPAMENTO: CHAVE 23\nUTM: 20L 1 2\nCAUSA: GALHO NA REDE\nELO RETIRADO: 10K\nELO INSTALADO: N/A\nFASE: A, C\nHORARIO DE FECHAMENTO: 14:30\nOBS: CHUVA FORTE';
+  const texto = 'OC: 457\nEQUIPAMENTO: CHAVE 23\nUTM: 20L 1 2\nCAUSA: GALHO NA REDE\nELO RETIRADO: ELO DE TERCEIRO\nELO INSTALADO: N/A\nFASE: A, C\nHORARIO DE FECHAMENTO: 14:30\nOBS: CHUVA FORTE';
   await copia(texto);
   // O app fechou no meio: continua preenchido. Salvo na OS e no lápis também.
   await page.reload();
@@ -303,12 +332,12 @@ test('formulário de fechamento da ocorrência: abaixo das informações adicion
   await expect(page.getByRole('status').last()).toContainText('Nada preenchido à mão');
 });
 
-test('UTM: entre o tipo e o KM; o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
+test('UTM: logo antes do KM; o botão pega do GPS (com aviso de precisão) e dá para digitar', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -8.76116, longitude: -63.90043, accuracy: 8 });
   await iniciarTurno(page);
   await novaOS(page, 'ocorrencia', '508', '1');
-  expect(await page.locator('#screen-os [data-question]').evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute('data-question')))).toEqual(['tipo', 'utm', 'kmIni']);
+  expect(await page.locator('#screen-os [data-question]').evaluateAll((els) => els.slice(0, 4).map((e) => e.getAttribute('data-question')))).toEqual(['tipo', 'callback', 'utm', 'kmIni']);
   await page.locator('#btn-gps-utm').click();
   await expect(page.locator('#q-utm')).toHaveValue('20L 400962 9031435');
   await expect(page.getByRole('status').last()).toContainText('precisão de 8 m');

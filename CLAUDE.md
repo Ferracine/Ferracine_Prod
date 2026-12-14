@@ -64,6 +64,9 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
     MEDIDOR RETIRADO e o novo para MEDIDOR INSTALADO. Escondida não vale:
     `finalize` grava `skipped`, `checked` não valida, `answerRows`/espelho ignoram (`isVisible`). `semInfo` =
     não vai para o PDF (o tipo de serviço e "Foi instalado novo medidor?"). Na tela, a dependente fica recuada (`ml-6`) e aparece/some na hora.
+  - `callback` (CALL BACK POSITIVO, não obrigatória; pedido do dono, 14/12/2026): SIM esconde toda pergunta sem `noCallback` (só
+    ficam tipo, callback e informações adicionais) e o formulário de fechamento; `finalize` descarta o escondido. No PDF
+    vai só a frase, e só com SIM (`soSim`).
   - `servicos.ts`: banco de códigos por tipo: comerciais da lista "TME SIATE" (vale sobre o POP 006) e ocorrências do
     POP 006 (nenhum código nos dois). Os PDFs de origem não ficam no projeto (documentos da Energisa;
     `/*.pdf` no .gitignore evita publicar um novo por engano). `tipoPeloCodigo` (ordem.ts) preenche `TIPO_SERVICO` pelo código e
@@ -195,7 +198,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - `design/`: referência que o dono mandou (foto do PDF em papel, com os dados à mão cobertos por tarja preta). Não coloque arquivos em `dist/`: o build apaga a pasta.
 
 Regras de negócio que não são óbvias no código:
-- A pergunta dos DITAIS (`ditais`) é a única obrigatória, nos dois tipos (OS nova e edição). OS sem a resposta
+- A pergunta dos DITAIS (`ditais`) é a única obrigatória, nos dois tipos (OS nova e edição), menos com CALL BACK POSITIVO = SIM. OS sem a resposta
   (`faltaObrigatoria`) ganha o selo "falta DITAIS" e o lápis pede antes de salvar.
 - Número da OS é opcional: `osNumber` vazio aparece como "S/N" (`osLabel`).
 - "Encerrar turno" encerra de fato: limpa cabeçalho e OSs e guarda a folha no topo de `sheets` (`SHEETS_KEPT` = 4; a
@@ -206,7 +209,7 @@ Regras de negócio que não são óbvias no código:
   baixado de novo).
 - Turno novo vem preenchido com `lastHeader` (exceto data = hoje e líder em branco).
 - O que vai para o PDF (lista do dono, 30/11/2026): número e código da OS, UTM, KMs, horários, cliente presente, lançou
-  ramal, dispositivo, medidores e leituras, DITAIS e informações adicionais. Sem coluna própria, entra em INFORMAÇÃO
+  ramal, dispositivo, medidores e leituras, DITAIS, CALL BACK POSITIVO (só SIM) e informações adicionais. Sem coluna própria, entra em INFORMAÇÃO
   ADICIONAL ("Rótulo: resposta"; "Informações adicionais" sem rótulo, `semRotulo`). Não vão (`semInfo`): o tipo de
   serviço (o código já diz) e "Foi instalado novo medidor?" (as colunas de medidor dizem). O formulário não vai.
 - Testes de PDF procuram texto direto em `doc.output()` (sem compressão, acentos em latin-1); `flat()` emenda

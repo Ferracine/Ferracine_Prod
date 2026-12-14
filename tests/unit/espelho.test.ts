@@ -6,7 +6,7 @@ import { finishedOS } from './fixtures';
 describe('linhas do Espelho de Campo', () => {
   it('toda pergunta sem coluna própria tem rótulo curto para INFORMAÇÃO ADICIONAL', () => {
     for (const type of ['COMERCIAL', 'OCORRENCIA'] as const) {
-      const semRotulo = questionsFor(type).filter((q) => !q.espelho && !q.semInfo && !q.semRotulo && !q.short);
+      const semRotulo = questionsFor(type).filter((q) => !q.espelho && !q.semInfo && !q.semRotulo && !q.soSim && !q.short);
       expect(semRotulo.map((q) => q.id)).toEqual([]);
     }
   });
@@ -58,6 +58,14 @@ describe('linhas do Espelho de Campo', () => {
     });
     expect(espelhoRows([os])[0]).toMatchObject({ medidorInstalado: 'UC-1', leituraInstalado: '42', medidorRetirado: '', leituraRetirado: '' });
     expect(espelhoRows([os])[0]?.info).not.toContain('novo medidor');
+  });
+
+  it('CALL BACK POSITIVO: com SIM vai só a frase e as informações adicionais; com NÃO, nada dele', () => {
+    const respostas = { utm: { kind: 'text', value: '20L 1 2' }, kmIni: { kind: 'text', value: '10' }, infoAdicional: { kind: 'text', value: 'CLIENTE AVISADO' } } as const;
+    const sim = finishedOS('1', 'OCORRENCIA', '508', { ...respostas, callback: { kind: 'choice', choice: 'Sim' } });
+    expect(espelhoRows([sim])[0]).toMatchObject({ kmIni: '', info: 'CALL BACK POSITIVO; CLIENTE AVISADO' });
+    const nao = finishedOS('1', 'OCORRENCIA', '508', { ...respostas, callback: { kind: 'choice', choice: 'Não' } });
+    expect(espelhoRows([nao])[0]).toMatchObject({ kmIni: '10', info: 'UTM: 20L 1 2; CLIENTE AVISADO' });
   });
 
   it('perguntas puladas não entram em INFORMAÇÃO ADICIONAL', () => {
