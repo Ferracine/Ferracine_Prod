@@ -31,13 +31,4 @@ for (const [name, k] of Object.entries(DENSITIES)) {
   writeFileSync(`${dir}ic_launcher_foreground.png`, await iconOn(Math.round(108 * k), 0.58));
 }
 
-const adaptive = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-</adaptive-icon>
-`;
-mkdirSync(`${res}mipmap-anydpi-v26/`, { recursive: true });
-writeFileSync(`${res}mipmap-anydpi-v26/ic_launcher.xml`, adaptive);
-writeFileSync(`${res}mipmap-anydpi-v26/ic_launcher_round.xml`, adaptive);
 console.log('Ícones do APK gerados em res/mipmap-*');
