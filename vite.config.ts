@@ -1,8 +1,16 @@
 import { configurar, UNUSED_ASSET_GLOBS } from 'kit-campo/vite';
+import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/** Ícone ao adicionar à tela de início do iPhone, que não lê o manifesto. */
+const iconeIphone: Plugin = {
+  name: 'icone-iphone',
+  transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: './apple-touch-icon-180x180.png' }, injectTo: 'head' }],
+};
 
 export default configurar({
   plugins: [
+    iconeIphone,
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,

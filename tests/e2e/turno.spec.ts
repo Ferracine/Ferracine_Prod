@@ -586,6 +586,19 @@ test('voltar do Android na OS nova: com algo preenchido confirma; sem nada volta
   await expect(page.getByTestId('os-item')).toHaveCount(0);
 });
 
+test('botão voltar no APK separado: na OS aberta pede a confirmação em vez de fechar o app', async ({ page }) => {
+  // A MainActivity chama ferramentasBack e só fecha o app se ela devolver false (a OS fica na mesma página do painel).
+  const voltarDoApk = () => page.evaluate(() => window.ferramentasBack!());
+  await iniciarTurno(page);
+  expect(await voltarDoApk()).toBe(false);
+  await novaOS(page, 'ocorrencia', '509');
+  expect(await voltarDoApk()).toBe(true);
+  await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
+  expect(await voltarDoApk()).toBe(true); // fecha a janela e continua na OS
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
+});
+
 test('recarregar no meio da OS não deixa um "voltar" morto no histórico', async ({ page }) => {
   await iniciarTurno(page);
   await abrirNovo(page, 'comercial');

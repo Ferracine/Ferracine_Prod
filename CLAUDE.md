@@ -90,8 +90,8 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   (`rascunhoCabecalho`) são gravados a cada tecla (sem redesenhar) e o app reabre na mesma tela. Rascunho de cabeçalho de
   outro dia volta com a data de hoje. Encerrar, cancelar turno e reabrir folha limpam os três (`limparRascunhos`).
 - Voltar do sistema: uma entrada extra no `history` enquanto há tela de OS, correção de cabeçalho ou janela aberta
-  (`trapsBack`); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
-  MainActivity chama `window.ferramentasBack()` antes (fecha a janela).
+  (`prenderVoltar`, do kit); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
+  MainActivity chama `window.ferramentasBack()` antes (fecha a janela ou cancela a tela).
 - `src/storage.ts`: um JSON `AppData` versão 3 em `ferracine_prod:v3`: cabeçalho, OSs, rascunho da OS nova (`draft`),
   `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
   `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e
@@ -118,9 +118,9 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   `navigator.share`: o PDF vai em base64 com o tipo (`mime`) para `Ponte.kt`
   (`saveFile`/`openFile`/`shareFile`). No navegador a ponte não existe.
 - Fim do turno (`app.ts`): "Encerrar turno" (`encerrarTurno` → `encerrar`) encerra num toque, sem gerar nem baixar o
-  PDF (ele é montado só quando pedido no histórico: Baixar/Abrir/Compartilhar, `deliverSheet`); só
+  PDF (ele é montado só quando pedido no histórico: Baixar/Abrir/Compartilhar); só
   pergunta antes se houver pendência (nenhuma OS, S/N, `faltaObrigatoria`). Ao encerrar, a janela "Produção
-  encerrada" mostra só a folha encerrada (`abrirFolhas` com uma lista de uma folha). Histórico (`criarHistorico`,
+  encerrada" mostra só a folha encerrada (`historico.abrir(folha)`). Histórico (`criarHistorico`,
   do kit): só na janela do botão `#historico-toggle` do topo (a tela do cabeçalho não mostra mais o cartão);
   ações Baixar/Abrir/Compartilhar/Editar/Excluir. **Editar** (`reabrirFolha`) devolve a folha ao turno aberto
   (cabeçalho e OSs) e a tira de `sheets`, guardando a original em `AppData.reaberta` (gravada: sobrevive ao app

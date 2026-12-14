@@ -1,3 +1,4 @@
+import { plural } from 'kit-campo/texto';
 import type { ClosedSheet, ShiftHeader } from './types';
 
 /** AAAA-MM-DD → DD/MM/AAAA, sem passar por Date (evita erro de fuso). */
@@ -23,10 +24,6 @@ export function umaLinha(text: string): string {
 
 export function orDash(value: string): string {
   return value.trim() || '-';
-}
-
-export function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** OS sem número aparece como "S/N". */

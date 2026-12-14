@@ -1,9 +1,10 @@
 import { ArrowDown01, ArrowDown10, ClipboardList, Eye, Pencil, Plus, Trash2 } from 'lucide';
 import { SERVICE_LABEL } from '../domain/catalog';
-import { formatDateBR, formatHorario, orDash, osLabel, plural } from '../domain/format';
+import { formatDateBR, formatHorario, orDash, osLabel } from '../domain/format';
 import type { OrdemServico, ServiceType, ShiftHeader } from '../domain/types';
 import { answerRows, faltaObrigatoria } from '../domain/ordem';
 import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from 'kit-campo/dom';
+import { plural } from 'kit-campo/texto';
 
 export interface DashboardProps {
   header: ShiftHeader;

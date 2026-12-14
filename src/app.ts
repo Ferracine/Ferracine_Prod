@@ -1,5 +1,5 @@
 import { SERVICE_LABEL } from './domain/catalog';
-import { osLabel, plural, sheetFileName, sheetLabel } from './domain/format';
+import { osLabel, sheetFileName, sheetLabel } from './domain/format';
 import * as ordem from './domain/ordem';
 import { SHEETS_KEPT, type AppData, type ClosedSheet, type OrdemServico, type OSDraft, type ShiftHeader } from './domain/types';
 import type { Arquivo } from 'kit-campo/arquivos';
@@ -9,7 +9,9 @@ import type { Gravacao } from 'kit-campo/espelho';
 import { criarHistorico } from 'kit-campo/historico';
 import { novoId } from 'kit-campo/id';
 import { criarPersistencia } from 'kit-campo/persistir';
+import { androidBridge } from 'kit-campo/platform';
 import { gravarResumo } from 'kit-campo/resumo';
+import { plural } from 'kit-campo/texto';
 import { prenderVoltar } from 'kit-campo/voltar';
 import { cancelarDados, encerrarDados, loadData, PREFIXO, reabrirDados, removerFolha, saveData } from './storage';
 import { dashboardScreen } from './ui/dashboard-screen';
@@ -23,7 +25,8 @@ type Screen = 'header' | 'dashboard' | 'new' | 'edit';
 /** Ordem da lista "OSs concluídas no turno" ('desc' = a mais recente primeiro); preferência do aparelho. */
 const ORDEM_KEY = `${PREFIXO}:ordem-os`;
 
-// jsPDF só é carregado quando há folhas no histórico, em segundo plano, para Abrir/Compartilhar agirem logo após o toque.
+// jsPDF só é carregado quando há folhas no histórico, em segundo plano (no navegador, para Abrir/Compartilhar agirem
+// logo após o toque), ou ao abrir o histórico.
 const pdf = sobDemanda(() => import('./pdf'));
 
 /** PDF já montado de cada folha do histórico: baixar, abrir e compartilhar a mesma folha não remonta o jsPDF. */
@@ -150,8 +153,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     shownScreen = screen;
     acertarVoltar();
     // Abrir/Compartilhar das janelas de folhas (histórico do topo e "Produção encerrada") precisam agir logo após o
-    // toque: com folhas no histórico, deixa o jsPDF carregado em segundo plano.
-    if (data.sheets.length) {
+    // toque no navegador: com folhas no histórico, deixa o jsPDF carregado em segundo plano.
+    if (!androidBridge && data.sheets.length) {
       const whenIdle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200)); // Safari não tem requestIdleCallback
       whenIdle(() => void pdf.carregar().catch((error) => console.error('Erro ao carregar o gerador de PDF:', error)));
     }
