@@ -61,7 +61,7 @@ test('no hub: só os três botões no topo, a volta para a tela inicial e a chav
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(0);
 });
 
-test('a equipe e as OSs do turno vão para o Acionamento e o Trafo só no hub', async ({ page }) => {
+test('a equipe, as OSs e o cabeçalho do turno vão para as outras ferramentas só no hub', async ({ page }) => {
   const turno = () => page.evaluate(() => localStorage.getItem('ferramentas:turno'));
   await ponte(page);
   await page.addInitScript((json) => {
@@ -69,7 +69,11 @@ test('a equipe e as OSs do turno vão para o Acionamento e o Trafo só no hub', 
   }, estado('PLACA'));
   await page.goto('/');
   await expect(page.locator('#screen-dashboard')).toBeVisible();
-  expect(JSON.parse((await turno())!)).toEqual({ equipe: '1', oss: [] });
+  expect(JSON.parse((await turno())!)).toEqual({
+    equipe: '1',
+    oss: [],
+    cabecalho: { eletricistas: ['1', '1'], horaInicio: '1', horaFim: '1', viatura: 'PLACA', bodycams: ['1', '1'] },
+  });
   await page.locator('#btn-new-servico').click();
   await page.locator('[data-tipo="OCORRENCIA"]').click();
   await page.locator('#os-number').fill('777');
