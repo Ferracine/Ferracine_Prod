@@ -57,7 +57,7 @@ test('no hub: só os três botões no topo, a volta para a tela inicial e a chav
   await expect(page.locator('header img')).toHaveCount(0);
   await expect(page.locator('#link-inicio')).toBeVisible();
   await page.locator('input:not([readonly]):visible').first().fill('1');
-  expect(await chaves(page)).toEqual(['ferramentas:producao:v3']);
+  await expect.poll(() => chaves(page)).toEqual(['ferramentas:producao:v3']); // as teclas gravam juntas, logo depois
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(0);
 });
 
@@ -79,5 +79,6 @@ test('a equipe e as OSs do turno vão para o Acionamento e o Trafo só no hub', 
 test('fora do hub a Folha não grava a chave comum', async ({ page }) => {
   await page.goto('/');
   await page.locator('input:not([readonly]):visible').first().fill('1');
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith(':v3')))).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem('ferramentas:turno'))).toBeNull();
 });

@@ -26,6 +26,8 @@ import { osScreen } from './ui/os-screen';
 type Screen = 'header' | 'dashboard' | 'new' | 'edit';
 /** Ordem da lista "OSs concluídas no turno" ('desc' = a mais recente primeiro); preferência do aparelho. */
 const ORDEM_KEY = `${PREFIXO}:ordem-os`;
+/** Espera depois da última tecla para gravar (`touch`). */
+const ADIAMENTO = 150;
 
 // jsPDF só é carregado quando há folhas no histórico, em segundo plano (no navegador, para Abrir/Compartilhar agirem
 // logo após o toque), ou ao abrir o histórico.
@@ -77,9 +79,27 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   });
   const resumir = () => gravarResumo(__MODULO__.id, data.sheets.map((f) => ({ rotulo: sheetLabel(f), baixado: !!f.baixadaEm })));
 
+  /**
+   * Gravação das teclas, adiada: a Folha grava tudo (turno, histórico) num JSON só, e uma gravação por letra pesava.
+   * As teclas de `ADIAMENTO` ms viram uma gravação; sair da tela (app para o fundo, fechar, voltar ao hub) grava na hora.
+   */
+  let pendente: ReturnType<typeof setTimeout> | undefined;
+  function gravarPendente(): void {
+    if (pendente === undefined) return;
+    clearTimeout(pendente);
+    pendente = undefined;
+    persist(true);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') gravarPendente();
+  });
+  addEventListener('pagehide', gravarPendente);
+
   /** Devolve se gravou no aparelho. */
   function update(mutate: (d: AppData) => void, rerender = true): boolean {
     mutate(data);
+    clearTimeout(pendente); // a gravação abaixo leva também as teclas pendentes
+    pendente = undefined;
     const ok = persist();
     resumir();
     if (rerender) render();
@@ -94,7 +114,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   /** Alteração numa tela de preenchimento: grava o rascunho sem redesenhar (a tela guarda o próprio estado). */
   function touch(mutate: (d: AppData) => void): void {
     mutate(data);
-    persist(true);
+    clearTimeout(pendente);
+    pendente = setTimeout(gravarPendente, ADIAMENTO);
   }
 
   function currentScreen(): Screen {
@@ -144,7 +165,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
       view = osScreen({
         mode: 'new',
         initial: draft,
-        // Rascunho gravado a cada alteração: fechar o app no meio não perde a OS.
+        // Rascunho gravado a cada alteração (as teclas juntas, `touch`): fechar o app no meio não perde a OS.
         onChange: (edit) => touch((d) => { d.draft = edit; }),
         onSave: saveNew,
         onCancel: cancelNew,

@@ -94,7 +94,7 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
   o mais novo (o Chrome grava o localStorage em disco com atraso e o Android pode matar o app) ou o que estiver legível.
   Nada pode gravar antes dessa leitura: passaria por cima do espelho.
 - Nada do que está sendo preenchido fica só em memória: OS nova (`draft`), lápis (`edicao`) e tela do cabeçalho
-  (`rascunhoCabecalho`) são gravados a cada tecla (sem redesenhar) e o app reabre na mesma tela. Rascunho de cabeçalho de
+  (`rascunhoCabecalho`) são gravados a cada tecla (sem redesenhar; as teclas de 150 ms viram uma gravação, e sair da tela grava na hora, `touch` em `app.ts`) e o app reabre na mesma tela. Rascunho de cabeçalho de
   outro dia volta com a data de hoje. Encerrar, cancelar turno e reabrir folha limpam os três (`limparRascunhos`).
 - Voltar do sistema: uma entrada extra no `history` enquanto há tela de OS, correção de cabeçalho ou janela aberta
   (`prenderVoltar`, do kit); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a

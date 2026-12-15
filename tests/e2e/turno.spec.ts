@@ -1196,6 +1196,36 @@ test('localStorage perdeu o último passo (app morto antes de gravar em disco): 
   expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:v3'))).toContain('"osNumber":"555"');
 });
 
+test('as teclas gravam juntas, logo depois; o app ir para o fundo grava na hora', async ({ page }) => {
+  await iniciarTurno(page);
+  await novaOS(page, 'comercial', '709', '5551234', null);
+  const gravado = await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    return localStorage.getItem('ferracine_prod:v3');
+  });
+  expect(gravado).toContain('"osNumber":"5551234"');
+  await page.reload();
+  await expect(page.locator('#os-number')).toHaveValue('5551234');
+});
+
+test('volta de versão: o estado de uma versão mais nova (ilegível aqui) fica guardado à parte, não é perdido', async ({ page }) => {
+  const novo = JSON.stringify({ version: 4, header: null, ordens: [{ id: 'x' }] });
+  await page.addInitScript((json) => {
+    if (!sessionStorage.getItem('semeado')) {
+      sessionStorage.setItem('semeado', '1');
+      localStorage.setItem('ferracine_prod:v3', json);
+    }
+  }, novo);
+  await iniciarTurno(page);
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:v3:ilegivel'))).toBe(novo);
+  expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:v3'))).toContain('"version":3');
+  await page.reload();
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('ferracine_prod:v3:ilegivel'))).toBe(novo);
+});
+
 test('navegador/PWA: o voltar com uma janela aberta no painel fecha a janela e não sai do app', async ({ page }) => {
   await iniciarTurno(page);
   await page.locator('#historico-toggle').click();
