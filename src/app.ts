@@ -116,6 +116,8 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     mutate(data);
     clearTimeout(pendente);
     pendente = setTimeout(gravarPendente, ADIAMENTO);
+    // Com o app no fundo (o GPS que chega depois, por exemplo) o relógio pode parar e o Android matar o app: grava já.
+    if (document.visibilityState === 'hidden') gravarPendente();
   }
 
   function currentScreen(): Screen {

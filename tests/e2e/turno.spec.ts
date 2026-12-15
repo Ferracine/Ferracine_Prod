@@ -1207,6 +1207,15 @@ test('as teclas gravam juntas, logo depois; o app ir para o fundo grava na hora'
   expect(gravado).toContain('"osNumber":"5551234"');
   await page.reload();
   await expect(page.locator('#os-number')).toHaveValue('5551234');
+  // Já no fundo, a alteração que chega (o GPS, por exemplo) também grava na hora.
+  const noFundo = await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    const n = document.querySelector<HTMLInputElement>('#os-number')!;
+    n.value = '5559999';
+    n.dispatchEvent(new Event('input', { bubbles: true }));
+    return localStorage.getItem('ferracine_prod:v3');
+  });
+  expect(noFundo).toContain('"osNumber":"5559999"');
 });
 
 test('volta de versão: o estado de uma versão mais nova (ilegível aqui) fica guardado à parte, não é perdido', async ({ page }) => {
