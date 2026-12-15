@@ -5,8 +5,8 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  dompurify: '>=3.5.0'
-  terser: '>=5.51.3'
+  dompurify: ^3.5.0
+  terser: ^5.51.3
 
 importers:
 
@@ -1920,7 +1920,7 @@ packages:
     resolution: {integrity: sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ==}
 
   kit-campo@file:vendor/kit-campo-1.0.7.tgz:
-    resolution: {integrity: sha512-isi9vhpiU6kFoYwYq2tIIqvIbdY2mI6241Z2OZ1JW9yRQe9e6jfXqzwOsptJrtRSFrm1RUk0W4lShtVW1sUq2A==, tarball: file:vendor/kit-campo-1.0.7.tgz}
+    resolution: {integrity: sha512-9QdAsgpB8lXF+gb387rIs7TNHPV67QhZHJsQd3NHSHEXguEAkaQTCUFRDcSBSk/gUDrSZZrO42kDWltyCgnQHw==, tarball: file:vendor/kit-campo-1.0.7.tgz}
     version: 1.0.7
     hasBin: true
     peerDependencies:
@@ -2466,7 +2466,7 @@ packages:
       sass-embedded: ^1.70.0
       stylus: '>=0.54.8'
       sugarss: ^5.0.0
-      terser: '>=5.51.3'
+      terser: ^5.51.3
       tsx: ^4.8.1
       yaml: ^2.4.2
     peerDependenciesMeta:

@@ -3,5 +3,5 @@ allowBuilds:
   core-js: false
 overrides:
   # Versões com as correções de segurança (dompurify vem do jsPDF; terser, do Vite, só no build).
-  dompurify: ">=3.5.0"
-  terser: ">=5.51.3"
+  dompurify: "^3.5.0"
+  terser: "^5.51.3"
