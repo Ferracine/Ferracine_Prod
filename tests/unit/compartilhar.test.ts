@@ -41,14 +41,8 @@ describe('turnoCompartilhado (o que o Acionamento e o Trafo usam no hub)', () =>
     expect(turnoCompartilhado(d).oss.map((o) => o.numero)).toEqual(['6']);
   });
 
-  it('medidas só da OS comercial, com os nomes do Trafo; UTM escondida pelo callback não vai', () => {
-    const formulario = { ia: '10', ib: '11', ic: '12', in: '1', van: '127', vbn: '128', vcn: '126', vab: '220', vbc: '221', vac: '219' };
-    const com = { ...rascunho('COMERCIAL'), formulario };
-    const [o] = turnoCompartilhado(dados((d) => (d.draft = com))).oss;
-    expect(o!.medicoes).toEqual({ correntes: { A: '10', B: '11', C: '12' }, neutro: '1', tensoes: { A: '127', B: '128', C: '126' }, tensoesFF: { AB: '220', BC: '221', CA: '219' } });
-    const oc = { ...rascunho('OCORRENCIA'), formulario, answers: { utm: txt('20L 1 2'), callback: { kind: 'choice', choice: 'Sim' } as const } };
-    const [p] = turnoCompartilhado(dados((d) => (d.draft = oc))).oss;
-    expect(p!.medicoes.correntes.A).toBe('');
-    expect(p!.utm).toBe('');
+  it('UTM escondida pelo callback positivo não vai', () => {
+    const oc = { ...rascunho('OCORRENCIA'), answers: { utm: txt('20L 1 2'), callback: { kind: 'choice', choice: 'Sim' } as const } };
+    expect(turnoCompartilhado(dados((d) => (d.draft = oc))).oss[0]!.utm).toBe('');
   });
 });

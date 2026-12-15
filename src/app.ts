@@ -52,15 +52,28 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
    */
   let editing: OrdemServico | null = data.ordens.find((o) => o.id === data.edicao?.id) ?? null;
   if (!editing) data.edicao = null; // a OS do lápis não existe mais
-  gravarTurno(turnoCompartilhado(data)); // o Acionamento ou o Trafo podem abrir antes de a Folha gravar algo
+  compartilhar(); // o Acionamento ou o Trafo podem abrir antes de a Folha gravar algo
   let shownScreen: Screen | null = null;
   /** Abortado ao trocar de tela: para o que ela deixou em andamento (busca do GPS). */
   let tela = new AbortController();
   let decrescente = lerOrdem();
 
+  /**
+   * No hub, deixa a equipe e as OSs para o Acionamento e o Trafo. O `try` protege a montagem (`turnoCompartilhado`, que
+   * depende do catálogo): um erro nela não pode impedir a Folha de gravar nem de abrir. A gravação já se protege no kit.
+   */
+  function compartilhar(): void {
+    try {
+      gravarTurno(turnoCompartilhado(data));
+    } catch {
+      // as outras ferramentas ficam com o turno anterior
+    }
+  }
+
   const persist = criarPersistencia(() => {
-    gravarTurno(turnoCompartilhado(data)); // só no hub: o Acionamento e o Trafo usam a equipe e as OSs
-    return saveData(store, data);
+    const ok = saveData(store, data);
+    if (ok) compartilhar(); // não oferecer às outras ferramentas o que a Folha não conseguiu gravar
+    return ok;
   });
   const resumir = () => gravarResumo(__MODULO__.id, data.sheets.map((f) => ({ rotulo: sheetLabel(f), baixado: !!f.baixadaEm })));
 
