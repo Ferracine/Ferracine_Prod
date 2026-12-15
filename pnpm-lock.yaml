@@ -15,8 +15,8 @@ importers:
         specifier: ^5.0.9
         version: 5.0.9(jspdf@4.2.1)
       kit-campo:
-        specifier: file:vendor/kit-campo-1.0.5.tgz
-        version: file:vendor/kit-campo-1.0.5.tgz(@axe-core/playwright@4.14.1(playwright-core@1.65.1))(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))
+        specifier: file:vendor/kit-campo-1.0.6.tgz
+        version: file:vendor/kit-campo-1.0.6.tgz(@axe-core/playwright@4.14.1(playwright-core@1.65.1))(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2)))
       lucide:
         specifier: ^1.76.0
         version: 1.76.0
@@ -1908,9 +1908,9 @@ packages:
   jspdf@4.2.1:
     resolution: {integrity: sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ==}
 
-  kit-campo@file:vendor/kit-campo-1.0.5.tgz:
-    resolution: {integrity: sha512-kii2v8qepEz+7rbVMd0NmS01rRFTlC64nfoea/8mvseqlV0U+qGHbSBg1MOFSVtO3cplE6qh5EOW0COw8bMjZg==, tarball: file:vendor/kit-campo-1.0.5.tgz}
-    version: 1.0.5
+  kit-campo@file:vendor/kit-campo-1.0.6.tgz:
+    resolution: {integrity: sha512-5LhMSlI8EI3Qr8D3KYHLpKqrZgFtIpgxRcGRKWy4F+9BAxBWSLynSmhPEWJcpqNCsRiS6RppATvL13wQeXefjQ==, tarball: file:vendor/kit-campo-1.0.6.tgz}
+    version: 1.0.6
     hasBin: true
     peerDependencies:
       '@axe-core/playwright': ^4.14.1
@@ -4448,7 +4448,7 @@ snapshots:
       dompurify: 3.4.18
       html2canvas: 1.4.1
 
-  kit-campo@file:vendor/kit-campo-1.0.5.tgz(@axe-core/playwright@4.14.1(playwright-core@1.65.1))(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))):
+  kit-campo@file:vendor/kit-campo-1.0.6.tgz(@axe-core/playwright@4.14.1(playwright-core@1.65.1))(@playwright/test@1.65.1)(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))(vitest@5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(terser@5.51.2))):
     dependencies:
       '@axe-core/playwright': 4.14.1(playwright-core@1.65.1)
       '@fontsource-variable/inter': 5.3.0

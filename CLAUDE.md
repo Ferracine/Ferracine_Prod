@@ -17,6 +17,11 @@ O que muda conforme o lugar (`noHub`, de `kit-campo/platform`): no hub, as chave
 três botões; no APK separado e no navegador, as chaves são as de sempre (`ferracine_prod:*`) e o topo leva logo e nome
 (`mostrarMarca`, `marca.css`). `tests/e2e/onde-roda.spec.ts` confere os três.
 
+No hub a Folha empresta dados ao Acionamento e ao Trafo: a cada gravação (e ao abrir) `src/domain/compartilhar.ts` monta a
+equipe e as OSs do turno (número, tipo, UTM e as medidas do formulário comercial) e `gravarTurno` (`kit-campo/turno`) grava em
+`ferramentas:turno`. Fora do hub não grava nada. O formato é do contrato do kit, não o da Folha: mudar ids do formulário
+(`ia`, `van`...) ou da UTM exige ajustar `compartilhar.ts` (há teste).
+
 ## Comandos
 
 ```bash

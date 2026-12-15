@@ -1,4 +1,5 @@
 import { SERVICE_LABEL } from './domain/catalog';
+import { turnoCompartilhado } from './domain/compartilhar';
 import { osLabel, sheetFileName, sheetLabel } from './domain/format';
 import * as ordem from './domain/ordem';
 import { SHEETS_KEPT, type AppData, type ClosedSheet, type OrdemServico, type OSDraft, type ShiftHeader } from './domain/types';
@@ -11,6 +12,7 @@ import { novoId } from 'kit-campo/id';
 import { criarPersistencia } from 'kit-campo/persistir';
 import { androidBridge } from 'kit-campo/platform';
 import { gravarResumo } from 'kit-campo/resumo';
+import { gravarTurno } from 'kit-campo/turno';
 import { plural } from 'kit-campo/texto';
 import { prenderVoltar } from 'kit-campo/voltar';
 import { cancelarDados, encerrarDados, loadData, PREFIXO, reabrirDados, removerFolha, saveData } from './storage';
@@ -50,12 +52,16 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
    */
   let editing: OrdemServico | null = data.ordens.find((o) => o.id === data.edicao?.id) ?? null;
   if (!editing) data.edicao = null; // a OS do lápis não existe mais
+  gravarTurno(turnoCompartilhado(data)); // o Acionamento ou o Trafo podem abrir antes de a Folha gravar algo
   let shownScreen: Screen | null = null;
   /** Abortado ao trocar de tela: para o que ela deixou em andamento (busca do GPS). */
   let tela = new AbortController();
   let decrescente = lerOrdem();
 
-  const persist = criarPersistencia(() => saveData(store, data));
+  const persist = criarPersistencia(() => {
+    gravarTurno(turnoCompartilhado(data)); // só no hub: o Acionamento e o Trafo usam a equipe e as OSs
+    return saveData(store, data);
+  });
   const resumir = () => gravarResumo(__MODULO__.id, data.sheets.map((f) => ({ rotulo: sheetLabel(f), baixado: !!f.baixadaEm })));
 
   /** Devolve se gravou no aparelho. */

@@ -60,3 +60,24 @@ test('no hub: só os três botões no topo, a volta para a tela inicial e a chav
   expect(await chaves(page)).toEqual(['ferramentas:producao:v3']);
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length))).toBe(0);
 });
+
+test('a equipe e as OSs do turno vão para o Acionamento e o Trafo só no hub', async ({ page }) => {
+  const turno = () => page.evaluate(() => localStorage.getItem('ferramentas:turno'));
+  await ponte(page);
+  await page.addInitScript((json) => {
+    if (!localStorage.getItem('ferramentas:producao:v3')) localStorage.setItem('ferramentas:producao:v3', json);
+  }, estado('PLACA'));
+  await page.goto('/');
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+  expect(JSON.parse((await turno())!)).toEqual({ equipe: '1', oss: [] });
+  await page.locator('#btn-new-servico').click();
+  await page.locator('[data-tipo="OCORRENCIA"]').click();
+  await page.locator('#os-number').fill('777');
+  await expect.poll(async () => JSON.parse((await turno())!).oss[0]).toMatchObject({ numero: '777', tipo: 'OCORRENCIA' });
+});
+
+test('fora do hub a Folha não grava a chave comum', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input:not([readonly]):visible').first().fill('1');
+  expect(await page.evaluate(() => localStorage.getItem('ferramentas:turno'))).toBeNull();
+});
