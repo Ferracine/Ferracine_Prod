@@ -2,7 +2,7 @@ import { hojeISO } from 'kit-campo/texto';
 import { ArrowRight, Trash2, Truck, UserCog, Users } from 'lucide';
 import { mesmaPessoa } from '../domain/format';
 import { HEADER_FIELDS, type Eletricista, type RascunhoCabecalho, type ShiftHeader, type Tecnico } from '../domain/types';
-import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from 'kit-campo/dom';
+import { btn, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarFaltando, onEnter, soloDupla } from 'kit-campo/dom';
 import { avisarFaltando, closeModal, openModal, showToast } from 'kit-campo/feedback';
 
 interface HeaderScreenProps {
@@ -250,14 +250,15 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
   // Solo ou dupla: solo esconde o Eletricista 2.
   let dupla = p.rascunho?.dupla ?? !!v('nome2').trim();
   const grupo2 = h('div');
-  const modoBtns = (['Solo', 'Dupla'] as const).map((m) =>
-    h('button', { type: 'button', 'data-modo': m, class: `${BTN_CHOICE} flex-1 min-h-12 text-sm`, onClick: () => { setDupla(m === 'Dupla'); mudou(); } }, m),
-  );
+  const modo = soloDupla((d) => {
+    setDupla(d);
+    mudou();
+  });
   const setDupla = (d: boolean) => {
     dupla = d;
     grupo2.classList.toggle('hidden', !d);
     fillEletricistas(); // na dupla, a lista de um fica sem quem está escolhido no outro
-    for (const b of modoBtns) marcarEscolha(b, (b.dataset.modo === 'Dupla') === d);
+    modo.marcar(d);
   };
 
   // Nome na largura toda (nomes longos cabem no celular) e a matrícula na linha de baixo, em campo próprio.
@@ -280,7 +281,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
     group(
       'Eletricistas',
       Users,
-      h('div', { class: 'flex gap-3', role: 'group', 'aria-label': 'Solo ou dupla' }, modoBtns),
+      modo.grupo,
       eletricistaField(1),
       grupo2,
       h(
