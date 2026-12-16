@@ -1,5 +1,6 @@
+import { umaLinha } from 'kit-campo/texto';
 import { callbackPositivo, isVisible, PERGUNTAS, TIPO_SERVICO, visibleQuestions } from './catalog';
-import { umaLinha } from './format';
+
 import { formularioDoTipo } from './formulario';
 import { descricaoServico, limparCodigo } from './servicos';
 import type { Answer, AnswerRow, OrdemServico, OSDraft, Question, ServiceType } from './types';

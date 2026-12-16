@@ -1,6 +1,7 @@
+import { dataBR, hojeISO, numeroOuSN } from 'kit-campo/texto';
 import type { KeyValueStore } from 'kit-campo/armazem';
 import { describe, expect, it } from 'vitest';
-import { formatDateBR, formatHorario, mesmaPessoa, osLabel, sheetFileName, sheetLabel, todayISO } from '../../src/domain/format';
+import { formatHorario, mesmaPessoa, sheetFileName, sheetLabel } from '../../src/domain/format';
 import type { AppData } from '../../src/domain/types';
 import { espelhoMaisNovo } from 'kit-campo/espelho';
 import { cancelarDados, emptyData, encerrarDados, lerSeq, loadData, pushSheet, reabrirDados, removerFolha, saveData, STORAGE_KEY } from '../../src/storage';
@@ -20,9 +21,9 @@ function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { it
 
 describe('formatação', () => {
   it('converte datas sem depender do fuso', () => {
-    expect(formatDateBR('2026-01-05')).toBe('05/01/2026');
-    expect(formatDateBR('texto livre')).toBe('texto livre');
-    expect(todayISO(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+    expect(dataBR('2026-01-05')).toBe('05/01/2026');
+    expect(dataBR('texto livre')).toBe('texto livre');
+    expect(hojeISO(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 
   it('monta o horário', () => {
@@ -30,8 +31,8 @@ describe('formatação', () => {
   });
 
   it('mostra S/N para OS sem número', () => {
-    expect(osLabel('')).toBe('S/N');
-    expect(osLabel('123')).toBe('123');
+    expect(numeroOuSN('')).toBe('S/N');
+    expect(numeroOuSN('123')).toBe('123');
   });
 
   it('nomeia o PDF com os nomes da equipe e a quantidade de serviços', () => {
@@ -75,6 +76,7 @@ describe('armazenamento', () => {
       tecnicosDaReaberta: ['t1'],
       edicao: { id: '1', osNumber: '11', serviceType: 'OCORRENCIA', serviceCode: '508', answers: {}, formulario: {} },
       rascunhoCabecalho: { dia: '2026-11-20', dupla: true, header },
+      draftPausado: true,
     };
     expect(saveData(store, data)).toBe(true);
     expect(store.items.get(STORAGE_KEY)).toContain('"version":3');

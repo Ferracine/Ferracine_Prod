@@ -1,8 +1,9 @@
+import { dataBR } from 'kit-campo/texto';
 import { jsPDF } from 'jspdf';
 import type { CellHookData, RowInput, UserOptions } from 'jspdf-autotable';
 import { block as bloco, ESTILO_BASE, type Folha, pen, rodapePaginas, titulo } from 'kit-campo/pdf-base';
 import { type EspelhoRow, espelhoRows } from './domain/espelho';
-import { formatDateBR, formatHorario } from './domain/format';
+import { formatHorario } from './domain/format';
 import type { OrdemServico, ShiftHeader, Tecnico } from './domain/types';
 
 /**
@@ -34,7 +35,7 @@ function identificacao(doc: jsPDF, h: ShiftHeader): void {
     styles: { ...BASE, minCellHeight: 6 },
     columnStyles: { 0: { cellWidth: 11 }, 1: { cellWidth: 62 }, 2: { cellWidth: 9 }, 3: { cellWidth: 36 }, 4: { cellWidth: 15 }, 5: { cellWidth: 19 }, 6: { cellWidth: 16 }, 7: { cellWidth: 31 }, 8: { cellWidth: 18 }, 9: { cellWidth: 64 } },
     body: [
-      linha(['NOME:', h.nome1], ['MAT:', h.mat1], ['EQUIPE:', h.equipe], ['DATA:', formatDateBR(h.data)], ['BODYCAM:', h.bodycam1]),
+      linha(['NOME:', h.nome1], ['MAT:', h.mat1], ['EQUIPE:', h.equipe], ['DATA:', dataBR(h.data)], ['BODYCAM:', h.bodycam1]),
       linha(['NOME:', h.nome2], ['MAT:', h.mat2], ['VIATURA:', h.viatura], ['HORARIO:', formatHorario(h)], ['BODYCAM2:', h.bodycam2]),
     ],
   });
@@ -169,7 +170,7 @@ function rodape(doc: jsPDF, h: ShiftHeader, total: number, tecnicos: readonly Te
 }
 
 /** Data e equipe, embaixo de toda folha. */
-const turno = (h: ShiftHeader) => [`DATA: ${formatDateBR(h.data)}`, h.equipe ? `EQUIPE: ${h.equipe}` : ''].filter(Boolean).join('   |   ');
+const turno = (h: ShiftHeader) => [`DATA: ${dataBR(h.data)}`, h.equipe ? `EQUIPE: ${h.equipe}` : ''].filter(Boolean).join('   |   ');
 
 /**
  * PDF do Espelho de Campo (A4 paisagem), idêntico ao modelo de papel. Até 15 OSs, uma folha; acima disso, mais

@@ -4,7 +4,12 @@ import { CODE_FIELD, tipoPeloCodigo, TYPE_FIELD } from '../domain/ordem';
 import { descricaoServico, limparCodigo, SERVICOS } from '../domain/servicos';
 import { SERVICE_TYPES, type Answer, type Choice, type OSDraft, type Question, type ServiceType } from '../domain/types';
 import { btn, BTN_CHOICE, BTN_PRIMARY_LG, ESCOLHA_NAO, ESCOLHA_OFF, ESCOLHA_ON, h, icon, inputAttrs, marcarEscolha } from 'kit-campo/dom';
-import { ErroDeConfiguracao, pegarLocalizacao, PRECISAO_BOA } from '../localizacao';
+import { ErroDeConfiguracao, pegarPosicao } from 'kit-campo/gps';
+import { utm as paraUtm } from '../domain/utm';
+
+/** UTM: até 15 m serve na hora; até 100 m, só se não vier melhor no prazo (no APK, só a localização precisa). */
+const PRECISAO_BOA = 15;
+const GPS_DA_UTM = { precisaoBoa: PRECISAO_BOA, precisaoAceitavel: 100, oQueDigitar: 'a UTM', exigePrecisa: true } as const;
 import { androidBridge } from 'kit-campo/platform';
 import { confirmModal, showToast } from 'kit-campo/feedback';
 import { formularioFechamento } from './formulario';
@@ -18,6 +23,8 @@ interface OSScreenProps {
   /** Valida e grava; as regras ficam em `createOS`/`applyEdit` (domain/ordem.ts). */
   onSave: (edit: OSDraft) => void;
   onCancel: () => void;
+  /** Recebe o salvar da tela (o mesmo do botão Salvar): a janela de saída do app o chama. */
+  expor?: (salvar: () => void) => void;
   /** Abortado quando a tela sai. */
   signal: AbortSignal;
 }
@@ -142,7 +149,8 @@ export function osScreen(p: OSScreenProps): HTMLElement {
       buscaGps = new AbortController();
       rotular();
       try {
-        const { utm, precisao } = await pegarLocalizacao(buscaGps.signal);
+        const { lat, lon, precisao } = await pegarPosicao(buscaGps.signal, GPS_DA_UTM);
+        const utm = paraUtm(lat, lon);
         preencher(q.id, utm);
         changed();
         showToast(`UTM obtida (precisão de ${precisao} m).`, precisao > PRECISAO_BOA ? 'warning' : 'success');
@@ -165,6 +173,7 @@ export function osScreen(p: OSScreenProps): HTMLElement {
     if (buscaGps) showToast('O GPS ainda está procurando a UTM: aguarde ou toque em "parar".', 'warning');
     else p.onSave(current());
   };
+  p.expor?.(salvar);
 
   /** Um bloco por pergunta; SIM/NÃO redesenham só o próprio bloco (mantém o foco e o que foi digitado nos outros). */
   const questionBlock = (q: Question): HTMLElement => {

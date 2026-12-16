@@ -100,6 +100,9 @@ web com `pnpm preview` + `adb reverse tcp:4173 tcp:4173` e `http://localhost:417
 - Voltar do sistema: uma entrada extra no `history` enquanto há tela de OS, correção de cabeçalho ou janela aberta
   (`prenderVoltar`, do kit); abrir/fechar janela dispara `EVENTO_JANELA` (feedback.ts) e o app acerta a entrada. No APK a
   MainActivity chama `window.ferramentasBack()` antes (fecha a janela ou cancela a tela).
+  Cancelar/voltar com algo em edição abre a janela do kit `perguntarSaida` (Descartar, Salvar, Continuar editando): OS
+  nova salva para depois fica em `draft` com `draftPausado` (campo opcional; o painel mostra "Continuar OS em andamento");
+  na correção (lápis) e no cabeçalho, Salvar chama o salvar da própria tela (`expor` → `salvarTela` em `app.ts`).
 - `src/storage.ts`: um JSON `AppData` versão 3 em `ferracine_prod:v3`: cabeçalho, OSs, rascunho da OS nova (`draft`),
   `sheets` (as 4 últimas folhas encerradas, a mais recente primeiro), `lastHeader` (preenche o próximo turno),
   `edicao` e `rascunhoCabecalho` (acima), `tecnicos` e `eletricistas` (cadastrados no app), `reaberta` (a folha original enquanto ela é corrigida) e

@@ -36,10 +36,10 @@ export const PERGUNTAS: readonly Question[] = [
   { id: TIPO_SERVICO, text: 'Qual tipo de serviço?', type: 'text', placeholder: 'Descreva o serviço executado...', semInfo: true, noCallback: true },
   // SIM deixa só as `noCallback`: KM, horários, medidor instalado e informações adicionais (`isVisible`).
   { id: 'callback', text: 'CALL BACK POSITIVO', type: 'yesno', soEm: 'OCORRENCIA', soSim: true, noCallback: true },
-  { id: 'kmIni', text: 'Deseja informar o KM inicial?', type: 'text', placeholder: 'Ex: 45210', input: 'numeric', espelho: 'kmIni', noCallback: true },
-  { id: 'horaIni', text: 'Deseja informar a hora inicial?', type: 'text', placeholder: 'Ex: 08:15', input: 'time', espelho: 'horaIni', noCallback: true },
-  { id: 'horaFin', text: 'Deseja informar o horário final?', type: 'text', placeholder: 'Ex: 09:40', input: 'time', espelho: 'horaFin', noCallback: true },
-  { id: 'kmFin', text: 'Deseja informar o KM final?', type: 'text', placeholder: 'Ex: 45235', input: 'numeric', espelho: 'kmFin', noCallback: true },
+  { id: 'kmIni', text: 'Deseja informar o KM inicial?', type: 'text', placeholder: 'Só números', input: 'numeric', espelho: 'kmIni', noCallback: true },
+  { id: 'horaIni', text: 'Deseja informar a hora inicial?', type: 'text', placeholder: 'HH:MM', input: 'time', espelho: 'horaIni', noCallback: true },
+  { id: 'horaFin', text: 'Deseja informar o horário final?', type: 'text', placeholder: 'HH:MM', input: 'time', espelho: 'horaFin', noCallback: true },
+  { id: 'kmFin', text: 'Deseja informar o KM final?', type: 'text', placeholder: 'Só números', input: 'numeric', espelho: 'kmFin', noCallback: true },
   // Sem troca, o medidor da UC; na troca, o novo. SIM em "Houve troca de medidor?" abre o retirado.
   { id: 'medidorInstNum', text: 'Digite o número do medidor instalado', type: 'text', placeholder: 'Nº do medidor...', espelho: 'medidorInstalado', noCallback: true },
   { id: 'leituraInst', text: 'Qual a leitura do medidor instalado?', type: 'text', placeholder: 'Leitura atual...', input: 'decimal', espelho: 'leituraInstalado', noCallback: true },
@@ -51,7 +51,7 @@ export const PERGUNTAS: readonly Question[] = [
   { id: 'ditais', text: 'Houve necessidade de realizar os DITAIS?', type: 'yesno', required: true, isDitais: true, short: 'DITAIS' },
   { id: 'dispositivo', text: 'Dispositivo manobrado', type: 'text', placeholder: 'Disjuntor, chave, religador...', short: 'Disp.' },
   { id: 'ramal', text: 'Foi necessário lançar ramal?', type: 'yesno', short: 'Lançou ramal' },
-  { id: 'utm', text: 'UTM', type: 'text', placeholder: 'Ex: 20L 400962 9031435', short: 'UTM', gps: true },
+  { id: 'utm', text: 'UTM', type: 'text', placeholder: 'Toque no GPS ou digite', short: 'UTM', gps: true },
   // Caixa aberta: o eletricista relata o que achar necessário; vai direto para INFORMAÇÃO ADICIONAL.
   { id: 'infoAdicional', text: 'Informações adicionais', type: 'text', input: 'longo', placeholder: 'Relate o que achar necessário (dificuldades, observações...)', semRotulo: true, noCallback: true },
 ];

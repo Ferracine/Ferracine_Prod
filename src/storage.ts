@@ -17,7 +17,7 @@ const TECNICO: Esquema<Tecnico> = { id: textoExato, nome: textoExato, telefone: 
 const ELETRICISTA: Esquema<Eletricista> = { id: textoExato, nome: textoExato, matricula: textoExato };
 
 export function emptyData(): AppData {
-  return { version: 3, header: null, ordens: [], draft: null, sheets: [], lastHeader: null, tecnicos: [], eletricistas: [], reaberta: null, tecnicosDaReaberta: [], edicao: null, rascunhoCabecalho: null };
+  return { version: 3, header: null, ordens: [], draft: null, sheets: [], lastHeader: null, tecnicos: [], eletricistas: [], reaberta: null, tecnicosDaReaberta: [], edicao: null, rascunhoCabecalho: null, draftPausado: false };
 }
 
 /** Completa com vazio os campos que não existiam quando o cabeçalho foi salvo (ex.: equipe, viatura, bodycam2). */
@@ -88,6 +88,7 @@ const DADOS: Esquema<AppData> = {
   tecnicosDaReaberta: (v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []),
   edicao: (v) => montar(EDICAO, converterMedidores(v)) ?? null,
   rascunhoCabecalho: (v) => montar(RASCUNHO_CABECALHO, v) ?? null,
+  draftPausado: (v) => v === true,
 };
 
 /** Folha recém-encerrada no topo do histórico; passando de SHEETS_KEPT, a mais antiga sai. */

@@ -148,6 +148,8 @@ export interface AppData {
   edicao: EdicaoOS | null;
   /** Tela do cabeçalho com alterações não confirmadas (gravada a cada tecla). */
   rascunhoCabecalho: RascunhoCabecalho | null;
+  /** OS nova guardada para depois ("Salvar para continuar depois"): o painel aparece, com o botão de retomá-la. */
+  draftPausado: boolean;
 }
 
 /** Linha pronta para exibir no app ou no PDF. */

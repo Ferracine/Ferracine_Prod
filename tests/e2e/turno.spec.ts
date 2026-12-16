@@ -76,7 +76,7 @@ async function novaOS(page: Page, tipo: 'comercial' | 'ocorrencia', codigo: stri
 test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento e próximo turno já preenchido', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('alert')).toContainText('Escolha o Eletricista 1');
+  await expect(page.getByRole('status')).toContainText('Escolha o Eletricista 1');
 
   // Técnico líder começa em branco; cadastra e escolhe.
   await expect(page.getByLabel('Técnico líder responsável')).toHaveValue('');
@@ -507,7 +507,22 @@ test('OS nova: digitar só o código e cancelar pede confirmação', async ({ pa
   await abrirNovo(page, 'ocorrencia');
   await page.locator('#os-code').fill('510');
   await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
+  await expect(page.getByRole('dialog')).toContainText('OS em andamento');
+});
+
+test('OS nova guardada para depois: o painel volta e o botão retoma a OS, também depois de fechar o app', async ({ page }) => {
+  await iniciarTurno(page);
+  await novaOS(page, 'comercial', '28', '77');
+  await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
+  const janela = page.getByRole('dialog');
+  await expect(janela.getByRole('button')).toHaveText(['', 'Descartar OS', 'Salvar para continuar depois', 'Continuar editando']);
+  await expect(janela.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+  await janela.getByRole('button', { name: 'Salvar para continuar depois' }).click();
+  await expect(page.locator('#screen-dashboard')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#btn-new-servico')).toHaveText('Continuar OS em andamento');
+  await page.locator('#btn-new-servico').click();
+  await expect(page.locator('#os-number')).toHaveValue('77');
 });
 
 test('voltar do Android com uma janela aberta fecha a janela (o APK chama window.ferramentasBack antes)', async ({ page }) => {
@@ -515,7 +530,7 @@ test('voltar do Android com uma janela aberta fecha a janela (o APK chama window
   expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(false);
   await novaOS(page, 'comercial', '28', '77');
   await page.locator('#screen-os').getByRole('button', { name: 'Cancelar' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
+  await expect(page.getByRole('dialog')).toContainText('OS em andamento');
   expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#os-number')).toHaveValue('77');
@@ -547,7 +562,7 @@ test('lápis edita qualquer item da OS e o voltar do Android pede para descartar
   await page.getByRole('button', { name: 'Editar OS 321' }).click();
   await page.locator('#q-tipo').fill('OUTRA COISA');
   await page.goBack();
-  await expect(page.getByRole('dialog')).toContainText('Sair sem salvar?');
+  await expect(page.getByRole('dialog')).toContainText('ainda não foram salvas');
   await page.getByRole('button', { name: 'Descartar alterações' }).click();
   await expect(page.locator('#screen-dashboard')).toBeVisible();
   await page.getByRole('button', { name: 'Ver respostas OS 321' }).click();
@@ -618,8 +633,8 @@ test('voltar do Android na OS nova: com algo preenchido confirma; sem nada volta
   await novaOS(page, 'ocorrencia', '508');
   await marcar(page, 'ramal', 'Sim');
   await page.goBack();
-  await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
-  await page.getByRole('button', { name: 'Continuar preenchendo' }).click();
+  await expect(page.getByRole('dialog')).toContainText('OS em andamento');
+  await page.getByRole('button', { name: 'Continuar editando' }).click();
   await expect(page.locator('[data-question="ramal"] [data-choice="Sim"]')).toHaveAttribute('aria-pressed', 'true');
 
   await page.goBack();
@@ -640,7 +655,7 @@ test('botão voltar no APK separado: na OS aberta pede a confirmação em vez de
   expect(await voltarDoApk()).toBe(false);
   await novaOS(page, 'ocorrencia', '509');
   expect(await voltarDoApk()).toBe(true);
-  await expect(page.getByRole('dialog')).toContainText('Cancelar registro da OS');
+  await expect(page.getByRole('dialog')).toContainText('OS em andamento');
   expect(await voltarDoApk()).toBe(true); // fecha a janela e continua na OS
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('#screen-os[data-mode="new"]')).toBeVisible();
@@ -740,7 +755,7 @@ test('eletricistas: cadastro igual ao dos técnicos, lista com o nome, matrícul
   await escolherLider(page);
   // Dupla sem o segundo: não inicia.
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('alert')).toContainText('Escolha o Eletricista 2');
+  await expect(page.getByRole('status')).toContainText('Escolha o Eletricista 2');
   await expect(page.locator('#eletricista2')).toHaveClass(/faltando/); // caixa vermelha
   // Quem está no Eletricista 1 não aparece no 2, e vice-versa.
   await expect(page.locator('#eletricista2 option')).toHaveText(['Escolha o eletricista', 'BIA SOUZA', 'CAIO ROCHA']);
@@ -797,7 +812,7 @@ test('eletricista do turno anterior fora do cadastro aparece marcado e sem matr�
   await page.goto('/');
   await expect(page.locator('#eletricista1 option:checked')).toHaveText('ZÉ ANTIGO (turno anterior)');
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('alert')).toContainText('está sem matrícula');
+  await expect(page.getByRole('status')).toContainText('está sem matrícula');
   await expect(page.locator('#matricula1')).toHaveClass(/faltando/);
 });
 
@@ -1334,6 +1349,7 @@ test('cabeçalho em preenchimento sobrevive ao app fechar (turno novo e correç�
   await expect(page.getByRole('heading', { name: 'Editar cabeçalho do turno' })).toBeVisible();
   await expect(page.getByLabel('Equipe', { exact: true })).toHaveValue('OUTRA');
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar alterações' }).click();
   await expect(page.getByTestId('header-info')).toContainText('PVH-07');
   await page.reload();
   await expect(page.locator('#screen-dashboard')).toBeVisible();
@@ -1365,6 +1381,8 @@ test('voltar do Android na correção do cabeçalho cancela a correção (não f
   await page.getByRole('button', { name: 'Editar', exact: true }).click();
   await page.getByLabel('Equipe', { exact: true }).fill('OUTRA');
   await page.goBack();
+  await expect(page.getByRole('dialog')).toContainText('Cabeçalho não salvo');
+  await page.getByRole('dialog').getByRole('button', { name: 'Descartar alterações' }).click();
   await expect(page.locator('#screen-dashboard')).toBeVisible();
   await expect(page.getByTestId('header-info')).toContainText('PVH-01');
   await expect.poll(() => page.evaluate(() => history.state?.prendeVoltar ?? false)).toBe(false);

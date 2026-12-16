@@ -1,34 +1,12 @@
-import { plural } from 'kit-campo/texto';
+import { dataBR, plural } from 'kit-campo/texto';
 import type { ClosedSheet, ShiftHeader } from './types';
-
-/** AAAA-MM-DD → DD/MM/AAAA, sem passar por Date (evita erro de fuso). */
-export function formatDateBR(iso: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
-}
-
-/** Data local de hoje em AAAA-MM-DD (o valor que o <input type="date"> espera). */
-export function todayISO(now: Date = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
-}
 
 export function formatHorario(h: Pick<ShiftHeader, 'horaInicio' | 'horaFim'>): string {
   return `${h.horaInicio} às ${h.horaFim}`;
 }
 
-/** Quebras de linha e espaços repetidos viram um espaço. */
-export function umaLinha(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
-}
-
 export function orDash(value: string): string {
   return value.trim() || '-';
-}
-
-/** OS sem número aparece como "S/N". */
-export function osLabel(osNumber: string): string {
-  return osNumber || 'S/N';
 }
 
 /** Remove acentos e troca o que não for letra/número por "_" ("João da Silva" → "Joao_da_Silva"). */
@@ -47,7 +25,7 @@ function slug(text: string): string {
 export function sheetFileName(h: ShiftHeader, qtd: number): string {
   const names = [slug(h.nome1), slug(h.nome2)].filter(Boolean);
   if (names.length === 0) names.push('Equipe');
-  const data = formatDateBR(h.data).replaceAll('/', '-');
+  const data = dataBR(h.data).replaceAll('/', '-');
   return `${names.join('_')}${data ? `_${data}` : ''}_${qtd}_${qtd === 1 ? 'servico' : 'servicos'}.pdf`;
 }
 
@@ -55,7 +33,7 @@ export function sheetFileName(h: ShiftHeader, qtd: number): string {
 export function sheetLabel(sheet: ClosedSheet): string {
   const fechada = new Date(sheet.fechadaEm);
   const hora = Number.isNaN(fechada.getTime()) ? '' : ` ${fechada.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
-  return `${formatDateBR(sheet.header.data)}${hora} • ${sheet.header.nome1} • ${plural(sheet.ordens.length, 'OS', 'OSs')}`;
+  return `${dataBR(sheet.header.data)}${hora} • ${sheet.header.nome1} • ${plural(sheet.ordens.length, 'OS', 'OSs')}`;
 }
 
 /** Mesmo eletricista: mesmo nome e matrícula (sem diferença de maiúsculas/espaços). Eletricista 1 e 2 não podem ser. */

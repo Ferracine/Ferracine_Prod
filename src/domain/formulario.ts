@@ -1,5 +1,6 @@
+import { umaLinha } from 'kit-campo/texto';
 import { trocou } from './catalog';
-import { umaLinha } from './format';
+
 import type { Answer, InputKind, OSDraft, ServiceType } from './types';
 
 /**

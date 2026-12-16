@@ -1,6 +1,7 @@
+import { umaLinha } from 'kit-campo/texto';
 import type { CabecalhoDoTurno, OSDoTurno, TurnoCompartilhado } from 'kit-campo/turno';
 import { isVisible, PERGUNTAS } from './catalog';
-import { umaLinha } from './format';
+
 import type { AppData, OSDraft, ServiceType, ShiftHeader } from './types';
 
 /**

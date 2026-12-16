@@ -1,6 +1,6 @@
 import { SERVICE_LABEL } from './domain/catalog';
 import { turnoCompartilhado } from './domain/compartilhar';
-import { osLabel, sheetFileName, sheetLabel } from './domain/format';
+import { sheetFileName, sheetLabel } from './domain/format';
 import * as ordem from './domain/ordem';
 import { SHEETS_KEPT, type AppData, type ClosedSheet, type OrdemServico, type OSDraft, type ShiftHeader } from './domain/types';
 import type { Arquivo } from 'kit-campo/arquivos';
@@ -13,8 +13,8 @@ import { criarPersistencia } from 'kit-campo/persistir';
 import { androidBridge } from 'kit-campo/platform';
 import { gravarResumo } from 'kit-campo/resumo';
 import { gravarTurno } from 'kit-campo/turno';
-import { plural } from 'kit-campo/texto';
-import { prenderVoltar } from 'kit-campo/voltar';
+import { numeroOuSN, plural } from 'kit-campo/texto';
+import { perguntarSaida, prenderVoltar } from 'kit-campo/voltar';
 import { cancelarDados, encerrarDados, loadData, PREFIXO, reabrirDados, removerFolha, saveData } from './storage';
 import { dashboardScreen } from './ui/dashboard-screen';
 import { byId, CALLOUT, h, marcarFaltando, pausarToques } from 'kit-campo/dom';
@@ -108,7 +108,10 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
 
   /** Abre, troca ou fecha o rascunho da OS nova. */
   function setDraft(draft: OSDraft | null): void {
-    update((d) => { d.draft = draft; });
+    update((d) => {
+      d.draft = draft;
+      d.draftPausado = false;
+    });
   }
 
   /** Alteração numa tela de preenchimento: grava o rascunho sem redesenhar (a tela guarda o próprio estado). */
@@ -120,10 +123,13 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
     if (document.visibilityState === 'hidden') gravarPendente();
   }
 
+  /** Salvar da tela de preenchimento aberta (lápis, cabeçalho), com as conferências dela: a janela de saída o chama. */
+  let salvarTela: () => void = () => undefined;
+
   function currentScreen(): Screen {
     if (!data.header || editingHeader) return 'header';
     if (editing) return 'edit';
-    return data.draft ? 'new' : 'dashboard';
+    return data.draft && !data.draftPausado ? 'new' : 'dashboard';
   }
 
   function render(): void {
@@ -149,16 +155,18 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         onRemoveEletricista: (id) => update((d) => { d.eletricistas = d.eletricistas.filter((e) => e.id !== id); }, false),
         onSubmit: submitHeader,
         onCancelEdit: cancelHeaderEdit,
+        expor: (s) => (salvarTela = s),
       });
     } else if (screen === 'edit') {
       const os = editing!;
-      badge.textContent = `Editando OS ${osLabel(os.osNumber)}`;
+      badge.textContent = `Editando OS ${numeroOuSN(os.osNumber)}`;
       view = osScreen({
         mode: 'edit',
         initial: data.edicao ?? os,
         onChange: (edit) => touch((d) => { d.edicao = { id: os.id, ...edit }; }),
         onSave: (edit) => saveEdit(os, edit),
         onCancel: cancelEdit,
+        expor: (s) => (salvarTela = s),
         signal: tela.signal,
       });
     } else if (screen === 'new') {
@@ -178,7 +186,9 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
       view = dashboardScreen({
         header: data.header!,
         ordens: data.ordens,
-        onNewOS: () => setDraft(ordem.startDraft()),
+        // OS guardada para depois ("Salvar para continuar depois"): o botão a retoma em vez de começar outra.
+        osEmAndamento: !!data.draft,
+        onNewOS: () => (data.draft ? update((d) => { d.draftPausado = false; }) : setDraft(ordem.startDraft())),
         onView: viewOS,
         onEdit: openEdit,
         onDelete: deleteOS,
@@ -248,7 +258,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         h('p', { class: `text-sm font-semibold mt-0.5 ${r.isDitais ? 'text-danger-fg' : r.skipped ? 'text-subtle' : 'text-fg'}${r.skipped ? ' italic' : ''}` }, r.display),
       ),
     );
-    openModal(`OS ${osLabel(os.osNumber)} (${SERVICE_LABEL[os.serviceType]} - Cód. ${os.serviceCode})`, h('div', { class: 'space-y-3' }, rows), [
+    openModal(`OS ${numeroOuSN(os.osNumber)} (${SERVICE_LABEL[os.serviceType]} - Cód. ${os.serviceCode})`, h('div', { class: 'space-y-3' }, rows), [
       { label: 'Editar', variant: 'neutral', onClick: () => { closeModal(); openEdit(os); } },
       { label: 'Fechar', variant: 'primary', onClick: closeModal },
     ]);
@@ -257,7 +267,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
   function deleteOS(os: OrdemServico): void {
     confirmModal(
       'Excluir Ordem de Serviço',
-      `Tem certeza que deseja remover a OS ${osLabel(os.osNumber)} (código ${os.serviceCode}) desta folha?`,
+      `Tem certeza que deseja remover a OS ${numeroOuSN(os.osNumber)} (código ${os.serviceCode}) desta folha?`,
       { label: 'Sim, excluir', variant: 'danger' },
       () => {
         update((d) => { d.ordens = d.ordens.filter((o) => o.id !== os.id); });
@@ -301,7 +311,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         d.ordens = d.ordens.map((o) => (o.id === saved.id ? saved : o));
         d.edicao = null;
       });
-      showToast(`OS ${osLabel(saved.osNumber)} atualizada.`, 'success');
+      showToast(`OS ${numeroOuSN(saved.osNumber)} atualizada.`, 'success');
     };
     if (saved.osNumber !== original.osNumber) confirmIfDuplicate(saved.osNumber, saved.id, commit);
     else commit();
@@ -312,7 +322,11 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
       closeEdit();
       return;
     }
-    confirmModal('Descartar alterações', 'Sair sem salvar? A OS continua como estava.', { label: 'Descartar alterações', variant: 'danger' }, closeEdit, 'Continuar editando');
+    // Salvar passa pelo botão da tela: as mesmas regras (DITAIS, número repetido, GPS em andamento).
+    perguntarSaida(
+      { titulo: 'Alterações não salvas', texto: 'As alterações desta OS ainda não foram salvas. Sem salvar, a OS continua como estava.', descartar: 'Descartar alterações', salvar: 'Salvar alterações' },
+      { aoDescartar: closeEdit, aoSalvar: () => salvarTela() },
+    );
   }
 
   // --- OS nova --------------------------------------------------------------
@@ -329,7 +343,7 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
         d.ordens = [...d.ordens, saved];
         d.draft = null;
       });
-      showToast(`OS ${osLabel(saved.osNumber)} adicionada à folha de produção!`, 'success');
+      showToast(`OS ${numeroOuSN(saved.osNumber)} adicionada à folha de produção!`, 'success');
     });
   }
 
@@ -339,22 +353,31 @@ export function startApp(root: HTMLElement, store: KeyValueStore, espelho: Grava
       setDraft(null);
       return;
     }
-    confirmModal(
-      'Cancelar registro da OS',
-      'Deseja sair sem salvar esta OS? O que foi preenchido nela será descartado.',
-      { label: 'Descartar OS', variant: 'danger' },
-      () => setDraft(null),
-      'Continuar preenchendo',
+    perguntarSaida(
+      { titulo: 'OS em andamento', texto: 'Esta OS ainda não foi salva na folha. Guardada para depois, ela volta pelo botão "Continuar OS em andamento".', descartar: 'Descartar OS' },
+      { aoDescartar: () => setDraft(null), aoSalvar: () => update((d) => { d.draftPausado = true; }) },
     );
   }
 
-  function cancelHeaderEdit(): void {
+  function fecharCabecalho(): void {
     editingHeader = false;
     update((d) => { d.rascunhoCabecalho = null; });
   }
 
+  /** Correção do cabeçalho: sem nada mexido fecha; mexido, a janela de saída (salvar passa pelo botão da tela). */
+  function cancelHeaderEdit(): void {
+    if (!data.rascunhoCabecalho) {
+      fecharCabecalho();
+      return;
+    }
+    perguntarSaida(
+      { titulo: 'Cabeçalho não salvo', texto: 'As alterações do cabeçalho ainda não foram salvas.', descartar: 'Descartar alterações', salvar: 'Salvar alterações' },
+      { aoDescartar: fecharCabecalho, aoSalvar: () => salvarTela() },
+    );
+  }
+
   // O voltar do Android na tela da OS (nova ou edição) e na correção do cabeçalho faz o mesmo que o Cancelar dela.
-  const acertarVoltar = prenderVoltar(
+  const { sincronizar: acertarVoltar } = prenderVoltar(
     () => ['new', 'edit'].includes(currentScreen()) || (currentScreen() === 'header' && editingHeader),
     () => {
       const screen = currentScreen();

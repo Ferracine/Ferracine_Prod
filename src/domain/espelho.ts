@@ -1,5 +1,6 @@
+import { numeroOuSN } from 'kit-campo/texto';
 import { visibleQuestions } from './catalog';
-import { osLabel } from './format';
+
 import { describeAnswer } from './ordem';
 import { ESPELHO_COLUMNS, type EspelhoColumn, type OrdemServico } from './types';
 
@@ -23,7 +24,7 @@ function espelhoRow(os: OrdemServico, item: number): EspelhoRow {
       if (v === 'Sim') info.push(q.text);
     } else if (!q.semInfo) info.push(q.semRotulo ? v : `${q.short ?? q.text}: ${v}`);
   }
-  return { item, os: osLabel(os.osNumber), codigo: os.serviceCode, ...cols, info: info.join('; ') };
+  return { item, os: numeroOuSN(os.osNumber), codigo: os.serviceCode, ...cols, info: info.join('; ') };
 }
 
 export function espelhoRows(ordens: readonly OrdemServico[]): EspelhoRow[] {

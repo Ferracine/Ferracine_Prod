@@ -1,16 +1,18 @@
 import { ArrowDown01, ArrowDown10, ClipboardList, Eye, Pencil, Plus, Trash2 } from 'lucide';
 import { SERVICE_LABEL } from '../domain/catalog';
-import { formatDateBR, formatHorario, orDash, osLabel } from '../domain/format';
+import { formatHorario, orDash } from '../domain/format';
 import type { OrdemServico, ServiceType, ShiftHeader } from '../domain/types';
 import { answerRows, faltaObrigatoria } from '../domain/ordem';
 import { btn, BTN_PRIMARY_LG, gradeBotoes, h, icon } from 'kit-campo/dom';
-import { plural } from 'kit-campo/texto';
+import { dataBR, numeroOuSN, plural } from 'kit-campo/texto';
 
 interface DashboardProps {
   header: ShiftHeader;
   ordens: readonly OrdemServico[];
   /** "Novo serviço": abre a tela da OS em branco; Comercial ou Ocorrência é escolhido lá dentro. */
   onNewOS: () => void;
+  /** Há uma OS nova guardada para depois: o botão a retoma ("Continuar OS em andamento"). */
+  osEmAndamento: boolean;
   onView: (os: OrdemServico) => void;
   /** Lápis: edição completa da OS (tipo, número, código e qualquer resposta). */
   onEdit: (os: OrdemServico) => void;
@@ -36,7 +38,7 @@ function osRow(os: OrdemServico, index: number, p: DashboardProps): HTMLElement 
   const rows = answerRows(os);
   const answered = rows.filter((r) => !r.skipped).length;
   const time = new Date(os.registradaEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const label = osLabel(os.osNumber);
+  const label = numeroOuSN(os.osNumber);
   const action = (title: string, classe: string, node: Parameters<typeof icon>[0], onClick: () => void) =>
     h('button', { type: 'button', title, 'aria-label': `${title} OS ${label}`, class: classe, onClick }, icon(node, 'w-5 h-5'));
 
@@ -106,7 +108,7 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
         h(
           'div',
           { class: 'flex items-center gap-2' },
-          h('span', { class: 'text-xs bg-fg/10 px-3 py-1 rounded-full font-semibold text-fg' }, `${formatDateBR(header.data)} | ${formatHorario(header)}`),
+          h('span', { class: 'text-xs bg-fg/10 px-3 py-1 rounded-full font-semibold text-fg' }, `${dataBR(header.data)} | ${formatHorario(header)}`),
           h('button', { type: 'button', class: btn('neutral', 'sm'), onClick: p.onEditHeader }, icon(Pencil, 'w-3.5 h-3.5'), 'Editar'),
         ),
       ),
@@ -123,7 +125,7 @@ export function dashboardScreen(p: DashboardProps): HTMLElement {
         ),
       ),
     ),
-    h('button', { type: 'button', id: 'btn-new-servico', class: `w-full ${BTN_PRIMARY_LG}`, onClick: p.onNewOS }, icon(Plus, 'w-5 h-5'), 'Novo serviço'),
+    h('button', { type: 'button', id: 'btn-new-servico', class: `w-full ${BTN_PRIMARY_LG}`, onClick: p.onNewOS }, icon(Plus, 'w-5 h-5'), p.osEmAndamento ? 'Continuar OS em andamento' : 'Novo serviço'),
     h(
       'div',
       { class: 'card grupo p-6 space-y-4' },

@@ -1,8 +1,9 @@
+import { hojeISO } from 'kit-campo/texto';
 import { ArrowRight, Trash2, Truck, UserCog, Users } from 'lucide';
-import { mesmaPessoa, todayISO } from '../domain/format';
+import { mesmaPessoa } from '../domain/format';
 import { HEADER_FIELDS, type Eletricista, type RascunhoCabecalho, type ShiftHeader, type Tecnico } from '../domain/types';
 import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, h, icon, marcarEscolha, marcarFaltando, onEnter } from 'kit-campo/dom';
-import { closeModal, openModal, showToast } from 'kit-campo/feedback';
+import { avisarFaltando, closeModal, openModal, showToast } from 'kit-campo/feedback';
 
 interface HeaderScreenProps {
   /** Cabeçalho atual, quando a tela é aberta para corrigir o turno em andamento. */
@@ -23,6 +24,8 @@ interface HeaderScreenProps {
   onRemoveEletricista: (id: string) => void;
   onSubmit: (header: ShiftHeader) => void;
   onCancelEdit: () => void;
+  /** Recebe o salvar da tela (com as mesmas conferências do botão): a janela de saída do app o chama. */
+  expor?: (salvar: () => void) => void;
 }
 
 function field(id: keyof ShiftHeader, label: string, attrs: Record<string, string | boolean>, extraCls = '') {
@@ -147,7 +150,7 @@ function manageLink(id: string, text: string, onClick: () => void): HTMLElement 
 export function headerScreen(p: HeaderScreenProps): HTMLElement {
   const init = p.editing;
   // Rascunho de turno novo retomado em outro dia: a data volta a ser a de hoje.
-  const rascunho = p.rascunho && { ...p.rascunho.header, data: init || p.rascunho.dia === todayISO() ? p.rascunho.header.data : todayISO() };
+  const rascunho = p.rascunho && { ...p.rascunho.header, data: init || p.rascunho.dia === hojeISO() ? p.rascunho.header.data : hojeISO() };
   const source = rascunho ?? init ?? p.defaults;
   // Correção do turno e rascunho: mantém o líder escolhido. Turno novo: líder em branco, escolhido a cada turno.
   const v = (k: keyof ShiftHeader) => (k === 'lider' && !init && !rascunho ? '' : (source?.[k] ?? ''));
@@ -166,8 +169,8 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
     titulo: 'Técnicos líderes',
     item: 'tecnico',
     rotulo: 'técnico',
-    extra: { id: 'tecnico-telefone', label: 'Telefone', placeholder: 'Ex: 69 99999-9999', inputmode: 'tel' },
-    nomePlaceholder: 'Ex: TEC. JOÃO SILVA',
+    extra: { id: 'tecnico-telefone', label: 'Telefone', placeholder: '(DD) 9 XXXX-XXXX', inputmode: 'tel' },
+    nomePlaceholder: 'Nome do técnico',
     get: p.getTecnicos,
     extraOf: (t) => t.telefone,
     onAdd: p.onAddTecnico,
@@ -180,7 +183,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
     titulo: 'Eletricistas',
     item: 'eletricista',
     rotulo: 'eletricista',
-    extra: { id: 'eletricista-matricula', label: 'Matrícula', placeholder: 'Ex: 123456', inputmode: 'numeric', obrigatorio: true },
+    extra: { id: 'eletricista-matricula', label: 'Matrícula', placeholder: 'Só números', inputmode: 'numeric', obrigatorio: true },
     nomePlaceholder: 'Nome completo',
     get: p.getEletricistas,
     extraOf: (e) => (e.matricula ? `Mat: ${e.matricula}` : ''),
@@ -292,7 +295,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       h(
         'div',
         { class: 'grid grid-cols-2 gap-4' },
-        field('equipe', 'Equipe', { placeholder: 'Ex: PVH-01', value: v('equipe') }),
+        field('equipe', 'Equipe', { placeholder: 'XXXXXXX', value: v('equipe') }),
         field('viatura', 'Viatura', { placeholder: 'Prefixo ou placa', value: v('viatura') }),
       ),
     ),
@@ -300,7 +303,7 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       'div',
       { class: 'grid grid-cols-2 sm:grid-cols-3 gap-4' },
       // Turno novo: a data é sempre a de hoje (do sistema); na correção, a do turno.
-      field('data', 'Data *', { type: 'date', required: true, value: rascunho?.data ?? init?.data ?? todayISO() }, 'col-span-2 sm:col-span-1'),
+      field('data', 'Data *', { type: 'date', required: true, value: rascunho?.data ?? init?.data ?? hojeISO() }, 'col-span-2 sm:col-span-1'),
       field('horaInicio', 'Início *', { type: 'time', required: true, value: v('horaInicio') }),
       field('horaFim', 'Fim *', { type: 'time', required: true, value: v('horaFim') }),
     ),
@@ -339,11 +342,10 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
     const e2 = dupla ? escolhido(2) : null;
     return Object.assign(header, { nome1: e1?.nome ?? '', mat1: e1?.matricula ?? '', nome2: e2?.nome ?? '', mat2: e2?.matricula ?? '' });
   };
-  const mudou = () => p.onChange({ dia: todayISO(), dupla, header: naTela() });
+  const mudou = () => p.onChange({ dia: hojeISO(), dupla, header: naTela() });
   form.addEventListener('input', mudou);
 
-  form.addEventListener('submit', (ev) => {
-    ev.preventDefault();
+  function salvar(): void {
     const e1 = escolhido(1);
     const e2 = dupla ? escolhido(2) : null;
     // Tudo o que falta fica vermelho de uma vez; o aviso fala do primeiro problema.
@@ -357,14 +359,14 @@ export function headerScreen(p: HeaderScreenProps): HTMLElement {
       if (!campo(k)) faltas.push([input(k), 'Preencha Data e Horário (início e fim) para liberar o turno.']);
     }
     if (!liderSelect.value) faltas.push([liderSelect, 'Escolha o técnico líder responsável (cadastre em "Adicionar / excluir técnicos").']);
-    if (faltas.length) {
-      for (const [el] of faltas) marcarFaltando(el);
-      showToast(faltas[0]![1], 'error');
-      faltas[0]![0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
+    if (!avisarFaltando(faltas.map(([el]) => el), faltas[0]?.[1] ?? '')) return;
     p.onSubmit(naTela());
+  }
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    salvar();
   });
+  p.expor?.(salvar);
 
   return h(
     'section',
