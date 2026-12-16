@@ -76,7 +76,7 @@ async function novaOS(page: Page, tipo: 'comercial' | 'ocorrencia', codigo: stri
 test('turno completo: OS sem número, ocorrência com DITAIS, PDF, encerramento e próximo turno já preenchido', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('status')).toContainText('Escolha o Eletricista 1');
+  await expect(page.getByRole('status').filter({ hasText: 'Escolha o Eletricista 1' })).toBeVisible();
 
   // Técnico líder começa em branco; cadastra e escolhe.
   await expect(page.getByLabel('Técnico líder responsável')).toHaveValue('');
@@ -755,7 +755,7 @@ test('eletricistas: cadastro igual ao dos técnicos, lista com o nome, matrícul
   await escolherLider(page);
   // Dupla sem o segundo: não inicia.
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('status')).toContainText('Escolha o Eletricista 2');
+  await expect(page.getByRole('status').filter({ hasText: 'Escolha o Eletricista 2' })).toBeVisible();
   await expect(page.locator('#eletricista2')).toHaveClass(/faltando/); // caixa vermelha
   // Quem está no Eletricista 1 não aparece no 2, e vice-versa.
   await expect(page.locator('#eletricista2 option')).toHaveText(['Escolha o eletricista', 'BIA SOUZA', 'CAIO ROCHA']);
@@ -812,7 +812,7 @@ test('eletricista do turno anterior fora do cadastro aparece marcado e sem matr�
   await page.goto('/');
   await expect(page.locator('#eletricista1 option:checked')).toHaveText('ZÉ ANTIGO (turno anterior)');
   await page.getByRole('button', { name: /Iniciar turno/ }).click();
-  await expect(page.getByRole('status')).toContainText('está sem matrícula');
+  await expect(page.getByRole('status').filter({ hasText: 'está sem matrícula' })).toBeVisible();
   await expect(page.locator('#matricula1')).toHaveClass(/faltando/);
 });
 
